@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # MedicineMap – Pharmacy Availability and Medicine Locator Platform
 
 **Find the medicine. Find the pharmacy. Save the trip.**
@@ -161,3 +162,6 @@ Both Overview pages now show freshness, effective stock distribution, changes ov
 ### Phase 13 upgrade and verification
 
 Rebuild with the updated dependency locks and run `docker compose exec backend .venv/bin/alembic upgrade head` before serving requests. The current revision is `0011_platform_suspension`. Operators upgrading an existing deployment should review previously reactivated staff accounts in the audit log. See the [test results and manual walkthrough](docs/TEST_REPORT.md) and [security findings and deployment checks](docs/SECURITY_REVIEW.md).
+=======
+# MEDIMAP
+>>>>>>> 6cfd92686b1eb4939285762f6668aba4b188b420
