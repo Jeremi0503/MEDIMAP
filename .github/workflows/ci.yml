@@ -1,0 +1,84 @@
+name: MedicineMap release checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build pilot images and rehearse HTTPS, migrations and restore
+        run: bash scripts/check-pilot.sh
+
+  foundation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v6.3.0
+        with:
+          python-version: '3.13'
+      - name: Frontend quality checks
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run format:check
+          npm run lint
+          npm test
+          npm run build
+      - name: Backend quality checks
+        working-directory: backend
+        run: |
+          python -m pip install uv==0.10.6
+          uv sync --locked
+          uv run --locked ruff check app migrations ../tests/backend
+          uv run --locked ruff format --check app migrations ../tests/backend
+          uv run --locked mypy
+          uv run --locked pytest -m 'not integration'
+      - name: Build and start Compose
+        run: |
+          db_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$db_password"
+          sed "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$db_password/" .env.example > .env
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 120
+          docker compose exec -T backend .venv/bin/alembic upgrade head
+          docker compose exec -T db createdb -U medicinemap medicinemap_test
+      - name: Migrate and test a separate PostGIS database
+        working-directory: backend
+        env:
+          APP_ENV: test
+          POSTGRES_DB: medicinemap_test
+          RUN_POSTGIS_TESTS: '1'
+        run: |
+          uv run --locked alembic upgrade head
+          uv run --locked alembic current --check-heads
+          uv run --locked pytest -m integration
+      - name: Browser smoke tests
+        working-directory: frontend
+        run: |
+          for role in ADMIN MANAGER STAFF; do export "MEDICINEMAP_DEMO_${role}_PASSWORD=$(openssl rand -hex 32)"; done
+          docker compose exec -T -e MEDICINEMAP_DEMO_ADMIN_PASSWORD -e MEDICINEMAP_DEMO_MANAGER_PASSWORD -e MEDICINEMAP_DEMO_STAFF_PASSWORD backend .venv/bin/python -m app.seed
+          npx --no-install playwright install --with-deps chromium
+          npm run test:e2e -- --workers=1
+      - name: Collect status on failure
+        if: failure() && hashFiles('.env') != ''
+        run: docker compose ps
+      - name: Stop Compose
+        if: always() && hashFiles('.env') != ''
+        run: docker compose down

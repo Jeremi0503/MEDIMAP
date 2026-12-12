@@ -1,0 +1,356 @@
+.customer-hero .intro-copy {
+  padding: clamp(30px, 5vw, 70px);
+}
+.customer-hero h1 {
+  max-width: 16ch;
+}
+.customer-hero h1 em {
+  display: block;
+}
+.customer-hero .intro-copy p {
+  margin-bottom: 0;
+}
+.finder {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 18px;
+  padding: 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 5px 24px var(--shadow);
+}
+.home-finder {
+  margin: -14px 24px 0;
+  position: relative;
+}
+.finder .primary-link {
+  margin-top: 25px;
+  height: 45px;
+  justify-content: center;
+}
+.control-label,
+.filters label {
+  display: block;
+  font-size: 0.87rem;
+  font-weight: 650;
+}
+.control-label > span:first-child {
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.search-control,
+.filters select {
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: var(--card);
+  min-height: 45px;
+}
+.search-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 12px;
+  margin-top: 4px;
+}
+.search-control:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.search-control svg {
+  flex: none;
+  color: var(--muted-foreground);
+}
+.search-control input,
+.search-control select {
+  min-width: 0;
+  width: 100%;
+  height: 43px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 1rem;
+}
+.medicine-field {
+  position: relative;
+}
+.suggestions {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 20px var(--shadow);
+  border-radius: 8px;
+  overflow: auto;
+  max-height: 280px;
+}
+.suggestions li,
+.suggestions p {
+  padding: 10px 14px;
+}
+.suggestions li {
+  cursor: pointer;
+}
+.suggestions li:hover,
+.suggestions li[aria-selected='true'] {
+  background: var(--accent);
+}
+.suggestions small,
+.branch-card small,
+.finder small {
+  display: block;
+}
+.text-action,
+.home-details a,
+.info a,
+.feedback button {
+  color: var(--link);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.text-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 7px;
+  min-height: 44px;
+}
+.finder .text-action {
+  font-size: 0.82rem;
+}
+.how {
+  margin: 48px 0;
+}
+.how h2,
+.section-title,
+.info h2,
+.branch-card h2 {
+  font-size: 1.55rem;
+  font-weight: 680;
+  letter-spacing: -0.04em;
+}
+.steps,
+.detail-grid,
+.branch-list {
+  display: grid;
+  gap: 16px;
+}
+.steps {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 20px;
+}
+.steps article {
+  padding: clamp(16px, 2vw, 24px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.steps svg,
+.home-details svg {
+  color: var(--link);
+}
+.steps h3,
+.branch-card h3 {
+  font-size: 1.17rem;
+  font-weight: 700;
+  margin: 8px 0;
+}
+.steps p,
+.home-details p,
+.branch-card small {
+  color: var(--muted-foreground);
+}
+.section-title,
+.info h2 {
+  margin-top: 32px;
+}
+.lead {
+  margin: 14px 0 24px;
+  color: var(--muted-foreground);
+  font-size: 1.1rem;
+}
+.filters,
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.filters {
+  margin: 18px 0;
+  align-items: end;
+}
+.filters select {
+  display: block;
+  padding: 6px 12px;
+  max-width: 100%;
+}
+.filters button,
+.pagination button {
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  padding: 9px 15px;
+  background: var(--card);
+  min-height: 44px;
+}
+.branch-list,
+.detail-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 20px 0;
+}
+.branch-card,
+.feedback {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+.branch-card.selected {
+  outline: 2px solid var(--primary);
+}
+.branch-card h3 a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.branch-card p,
+.branch-card small,
+.branch-card h2 {
+  margin-block: 8px;
+}
+.branch-map {
+  height: 330px;
+  width: 100%;
+  border-radius: 12px;
+  z-index: 0;
+  background: var(--muted);
+}
+.branch-map .leaflet-bar a,
+.branch-map .leaflet-control-attribution,
+.branch-map .leaflet-tooltip {
+  background: var(--card);
+  color: var(--foreground);
+}
+.branch-map .leaflet-control-attribution a {
+  color: var(--link);
+}
+.branch-map .leaflet-tooltip-left::before {
+  border-left-color: var(--card);
+}
+.branch-map .leaflet-tooltip-right::before {
+  border-right-color: var(--card);
+}
+.branch-pin {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  text-align: center;
+  line-height: 26px;
+  font-weight: bold;
+  border-radius: 50%;
+  border: 2px solid var(--card);
+}
+.live-location-pin {
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #2462af;
+  box-shadow: 0 0 0 2px #183c65;
+}
+.route-panel {
+  min-width: 0;
+}
+.route-panel > section,
+.route-panel h2,
+.route-panel p {
+  margin-block: 0.75rem;
+}
+.info {
+  max-width: 760px;
+  margin: 20px auto;
+}
+.status-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 15px 0;
+}
+.status-row .badge {
+  flex-shrink: 0;
+}
+.info p {
+  margin-block: 12px;
+}
+.filters button:disabled,
+select:disabled {
+  opacity: 0.6;
+}
+.info .health-panel {
+  margin-top: 32px;
+}
+@media (min-width: 961px) {
+  .results-with-map {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+    margin-block: 20px;
+  }
+  .results-map {
+    position: sticky;
+    top: 20px;
+  }
+  .results-with-map .branch-list {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+  }
+  .results-map .branch-map {
+    height: clamp(330px, 60vh, 540px);
+  }
+}
+@media (max-width: 760px) {
+  .finder,
+  .steps,
+  .detail-grid,
+  .branch-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-finder {
+    margin: 12px 0;
+  }
+  .finder {
+    gap: 14px;
+    padding: 18px;
+  }
+  .finder .primary-link {
+    margin: 0;
+    width: 100%;
+  }
+  .customer-hero .intro-copy {
+    padding: clamp(20px, 5vw, 34px);
+  }
+  .customer-hero .intro-copy p {
+    margin-top: 14px;
+  }
+  .how {
+    margin: 30px 0;
+  }
+  .branch-map {
+    height: 260px;
+  }
+}
+@media (max-width: 600px) {
+  .customer-hero .map-art {
+    display: none;
+  }
+  .filters > label {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .filters select {
+    width: 100%;
+  }
+}

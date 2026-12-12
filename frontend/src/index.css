@@ -1,0 +1,81 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/inter/wght.css';
+@import './foundation.css';
+
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#f6f9fa, #101b1c);
+  --foreground: light-dark(#123d36, #e1efeb);
+  --card: light-dark(#ffffff, #172627);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: light-dark(#087f73, #72dfc9);
+  --primary-hover: light-dark(#09695f, #a1efdf);
+  --primary-foreground: light-dark(#ffffff, #10302a);
+  --secondary: light-dark(#123d36, #b9e9de);
+  --secondary-foreground: light-dark(#ffffff, #10302a);
+  --muted: light-dark(#f1f5f9, #223334);
+  --muted-foreground: light-dark(#475569, #b0c5c1);
+  --accent: light-dark(#e2f1ee, #253e3b);
+  --accent-foreground: light-dark(#134e4a, #b8eadd);
+  --destructive: light-dark(#991b1b, #ffb4b0);
+  --border: light-dark(#d9e5e2, #344a48);
+  --input: light-dark(#64748b, #78938e);
+  --ring: light-dark(#1d4ed8, #9dc3ff);
+  --link: light-dark(#066c62, #8ae4d1);
+  --hero: light-dark(#e6f1ed, #1c3430);
+  --hero-art: light-dark(#cbe4db, #213c36);
+  --map-land: light-dark(#d8e9d8, #263f36);
+  --map-road: light-dark(#fafbf2, #3b564a);
+  --map-water: light-dark(#a4d6cf, #2b5d64);
+  --map-route: light-dark(#317c71, #78dbc5);
+  --directory: light-dark(#edf3ec, #21332c);
+  --shadow: light-dark(#123d3614, #00000045);
+  --radius: 0.75rem;
+}
+
+:root[data-appearance='light'] {
+  color-scheme: light;
+}
+
+:root[data-appearance='dark'] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  *:focus-visible {
+    @apply outline-2 outline-offset-4 outline-ring;
+  }
+}

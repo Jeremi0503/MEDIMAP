@@ -1,0 +1,42 @@
+[project]
+name = "medicinemap-api"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "alembic==1.18.4",
+    "fastapi==0.165.0",
+    "psycopg[binary]==3.3.3",
+    "pydantic-settings==2.14.2",
+    "sqlalchemy==2.0.48",
+    "uvicorn==0.41.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2==2.17.0",
+    "mypy==1.19.1",
+    "pytest==9.0.3",
+    "ruff==0.15.5",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app", "migrations", "../tests/backend"]
+
+[tool.pytest.ini_options]
+addopts = "--strict-config --strict-markers"
+pythonpath = ["."]
+testpaths = ["../tests/backend"]
+markers = ["integration: requires an isolated PostgreSQL database with PostGIS"]
