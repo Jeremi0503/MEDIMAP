@@ -72,7 +72,12 @@ async function upload<T>(path: string, file: File): Promise<T> {
       ?.slice('medicinemap_csrf='.length) ?? ''
   const r = await fetch('/api/v1/' + path, {
     method: 'POST',
-    headers: { 'Content-Type': 'text/csv', 'X-CSRF-Token': csrf },
+    headers: {
+      'Content-Type': file.name.toLowerCase().endsWith('.xlsx')
+        ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        : 'text/csv',
+      'X-CSRF-Token': csrf,
+    },
     body: file,
   })
   if (!r.ok) {
@@ -151,8 +156,8 @@ export function Imports({ root }: { root: string }) {
         Download CSV template
       </a>
       <p>
-        UTF-8 · 256 KiB maximum · up to 500 products. Each row is a new stock
-        observation.
+        UTF-8 CSV or single-sheet XLSX · 256 KiB maximum · up to 500 products.
+        Each row is a new stock observation.
       </p>
       <details>
         <summary>Find an approved product ID</summary>
@@ -172,10 +177,10 @@ export function Imports({ root }: { root: string }) {
         ))}
       </details>
       <label>
-        Inventory CSV
+        Inventory CSV or Excel (.xlsx)
         <input
           type="file"
-          accept=".csv,text/csv"
+          accept=".csv,.xlsx,text/csv"
           disabled={busy}
           onChange={(e) => {
             const f = e.target.files?.[0]

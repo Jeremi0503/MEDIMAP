@@ -45,3 +45,14 @@ Collect aggregate latency, status and error rates, and readiness signals. Correl
 The production frontend image serves built assets with an unprivileged nginx process. Its HTTPS listener serves the SPA and forwards only the API namespace to FastAPI. The edge replaces incoming forwarding headers. Uvicorn trusts the isolated ingress network. The API and PostgreSQL have no published ports. The frontend has no database-network membership. Only trusted services may join these Compose networks. The database volume and secrets belong to the independent pilot project.
 
 Production requires one exact HTTPS cookie/CSRF origin, disables OpenAPI documentation, and uses a restricted application role. Operator-only migrations, grants, bootstrap and retention commands run separately. The pilot frontend excludes development gallery and demo navigation. Request monitoring records only generated identifiers, status, duration and UTC time. See the [deployment and monitoring runbook](DEPLOYMENT.md) and [recovery procedure](DATABASE_OPERATIONS.md).
+
+## Discovery and optional customer services
+
+The FastAPI discovery module uses the existing gated public views, PostGIS, catalog predicates and timezone-aware schedule rules. The browser uses short-lived query state, Leaflet, opt-in OSRM requests and a single geolocation watch in the discovery layout. Route guidance and map loading remain independent of list availability. Customer credentials, saved records and notification preferences use their own sessions and tables. They confer no workforce privileges. The optional alerts command delivers generic messages through an operator-controlled relay. See [implementation and limits](CUSTOMER_UPGRADE.md).
+
+
+## Pharmacy stock module
+
+The pharmacy workspace loads its operations, scanner, documents and inventory components through the existing lazy portal route. The camera decoder loads after user action. The browser sends a code and package count. The backend validates the conversion. Operational queries stay under the branch-scoped workspace query key. Branch switching remounts controls and clears transient selections.
+
+FastAPI mounts the private stock routes under the existing branch API. The stock service locks approved inventory, validates versions and writes movements in the transaction owned by the route. Document approval, dispatch, actual delivery and receipt use the same service. Read models for reports use bound SQL with allowlisted report types. The shared database views calculate usable stock, and the existing public projection applies its freshness rule. See [stock operations](PHARMACY_INVENTORY.md) and [database design](DATABASE_DESIGN.md).

@@ -8,14 +8,15 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from app.api.errors import PrivateInputRoute
 from app.api.v1.catalog import detail_public, scope, search_public
 from app.api.v1.inventory import Status, labels, stored
 from app.catalog.schemas import Page, Product
+from app.catalog.search import eligible
 from app.core.access import Database, settings
-from app.db.models import AccuracyReport
+from app.db.models import AccuracyReport, MedicineProduct
 from app.pharmacies.schemas import Interval
 
 
@@ -65,6 +66,7 @@ class Filters(BaseModel):
     longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
     radius_km: float | None = Field(default=None, ge=0.1, le=50, allow_inf_nan=False)
     open_now: bool | None = None
+    always_open: bool = False
     page: int = Field(default=1, ge=1, le=100)
     page_size: int = Field(default=20, ge=1, le=50)
     demo: bool = False
@@ -85,6 +87,20 @@ class AvailabilityFilters(Filters):
     sort: Literal["availability", "distance"] = "availability"
 
 
+class FinderFilters(Filters):
+    model_config = {"extra": "forbid"}
+    product_ids: list[UUID] = Field(min_length=1, max_length=10)
+    complete_only: bool = False
+    branch_id: UUID | None = None
+
+
+class Observation(BaseModel):
+    product_id: UUID
+    availability: Status
+    last_confirmed_at: datetime | None
+    expires_at: datetime | None
+
+
 class Branch(BaseModel):
     branch_id: UUID
     name: str
@@ -102,6 +118,7 @@ class Branch(BaseModel):
     availability: Status | None
     last_confirmed_at: datetime | None
     expires_at: datetime | None
+    observations: list[Observation] = Field(default_factory=list)
 
 
 def branches(db: Database, filters: Filters, branch_id: UUID | None = None) -> Page[Branch]:
@@ -111,19 +128,20 @@ def branches(db: Database, filters: Filters, branch_id: UUID | None = None) -> P
     confirmed = "NULL::timestamptz"
     distance = "NULL::double precision"
     order = []
+    observations = "'[]'::json"
     params: dict[str, object] = dict(
         demo=filters.demo,
         limit=filters.page_size + 1,
         offset=(filters.page - 1) * filters.page_size,
     )
     if isinstance(filters, AvailabilityFilters):
-        join = """JOIN branch_inventory i ON i.branch_id=b.id
+        join = """JOIN stock_balances i ON i.branch_id=b.id
           JOIN medicine_catalog m ON m.id=i.product_id"""
         where.append("""m.public_id=:product AND m.is_demo=v.is_demo AND m.listed AND m.approval='approved'
             AND m.archived_at IS NULL AND m.reviewer_id IS NOT NULL AND m.reviewed_at IS NOT NULL""")
         params["product"] = filters.product_id
         confirmed = "i.reported_at"
-        status = "inventory_status(i.availability::text,i.reported_at,statement_timestamp())"
+        status = "inventory_status(i.observed,i.reported_at,statement_timestamp())"
         if filters.availability:
             where.append(status + "=:status")
             params["status"] = stored[filters.availability]
@@ -133,6 +151,38 @@ def branches(db: Database, filters: Filters, branch_id: UUID | None = None) -> P
             order.append(
                 f"CASE WHEN {status} IN ('available','low_stock') THEN 0 WHEN {status}='out_of_stock' THEN 1 ELSE 2 END"
             )
+    if isinstance(filters, FinderFilters):
+        params["products"] = filters.product_ids
+        join = """JOIN (
+          SELECT branch_id,
+            count(*) FILTER (WHERE availability IN ('available','low_stock')) AS coverage,
+            max(reported_at) FILTER (WHERE availability IN ('available','low_stock')) AS latest,
+            json_agg(json_build_object('product_id', product_id, 'availability', availability,
+              'last_confirmed_at',reported_at,'expires_at',reported_at +
+              make_interval(hours => current_setting('medicinemap.freshness_hours')::integer))
+              ORDER BY product_id) AS observations
+          FROM public_inventory WHERE product_id = ANY(CAST(:products AS uuid[])) AND is_demo=:demo
+          GROUP BY branch_id
+        ) coverage ON coverage.branch_id=v.id"""
+        observations = "coverage.observations"
+        if filters.complete_only:
+            where.append("coverage.coverage=:needed")
+            params["needed"] = len(filters.product_ids)
+        order.extend(
+            [
+                "coverage.coverage DESC",
+                "coverage.latest DESC NULLS LAST",
+                "schedule.open_now DESC NULLS LAST",
+            ]
+        )
+    if filters.always_open:
+        # Split/overnight intervals wrap into the following week. Merge overlaps before testing coverage.
+        where.append("""(SELECT range_agg(numrange(start_time, end_time, '[)')) @> numrange(604800,1209600,'[)')
+            FROM (SELECT (h.weekday + 7*w.n)*86400 + extract(epoch from h.opens_at) AS start_time,
+              (h.weekday + 7*w.n)*86400 + extract(epoch from h.closes_at)
+              + CASE WHEN h.closes_at<h.opens_at THEN 86400 ELSE 0 END AS end_time
+              FROM business_hours h CROSS JOIN generate_series(0,1) w(n)
+              WHERE h.branch_id=b.id) intervals)""")
     if branch_id:
         where.append("b.public_id=:branch")
         params["branch"] = branch_id
@@ -153,7 +203,7 @@ def branches(db: Database, filters: Filters, branch_id: UUID | None = None) -> P
     query = f"""SELECT v.id AS branch_id,v.name,v.address,v.phone AS contact_number,v.latitude,v.longitude,v.is_demo,
         {distance} AS straight_line_distance_m,{status} AS availability,{confirmed} AS last_confirmed_at,
         {confirmed} + make_interval(hours => current_setting('medicinemap.freshness_hours')::integer) AS expires_at,
-        schedule.hours,schedule.open_now FROM public_pharmacy_branches v
+        {observations} AS observations, schedule.hours,schedule.open_now FROM public_pharmacy_branches v
         JOIN pharmacy_branches b ON b.public_id=v.id {join}
         LEFT JOIN LATERAL (SELECT coalesce(json_agg(json_build_object('weekday',weekday,'opens_at',opens_at,'closes_at',closes_at)
         ORDER BY weekday,opens_at),'[]') AS hours,
@@ -164,6 +214,8 @@ def branches(db: Database, filters: Filters, branch_id: UUID | None = None) -> P
     items = []
     for row in rows[: filters.page_size]:
         values = dict(row)
+        for item in values["observations"]:
+            item["availability"] = labels[item["availability"]]
         values["availability"] = labels[row["availability"]] if row["availability"] else None
         values["directions_url"] = (
             f"https://www.google.com/maps/dir/?api=1&destination={row['latitude']},{row['longitude']}"
@@ -199,6 +251,22 @@ def availability(
     request: Request, db: Database, filters: Annotated[AvailabilityFilters, Query()]
 ) -> Page[Branch]:
     detail_public(filters.product_id, request, db, filters.demo)
+    return branches(db, filters, filters.branch_id)
+
+
+@router.post("/finder")
+def finder(request: Request, db: Database, filters: FinderFilters) -> Page[Branch]:
+    scope(request, filters.demo)
+    if len(set(filters.product_ids)) != len(filters.product_ids):
+        raise HTTPException(422, "Choose distinct products")
+    products = eligible(
+        select(MedicineProduct).where(
+            MedicineProduct.is_demo == filters.demo,
+            MedicineProduct.public_id.in_(filters.product_ids),
+        )
+    ).with_only_columns(MedicineProduct.public_id)
+    if set(db.scalars(products)) != set(filters.product_ids):
+        raise HTTPException(404, "A selected product is unavailable")
     return branches(db, filters, filters.branch_id)
 
 

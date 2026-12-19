@@ -1,3 +1,4 @@
+import { useCopy } from '@/features/customer/language'
 import {
   useEffect,
   useId,
@@ -99,20 +100,30 @@ const statuses = {
 }
 export type Availability = keyof typeof statuses
 export function AvailabilityBadge({ status }: { status: Availability }) {
+  const t = useCopy()
+  const fil = {
+    available: 'May stock',
+    low: 'Kaunti ang stock',
+    out: 'Walang stock',
+    unconfirmed: 'Hindi kumpirmado',
+  }
   const { icon: Icon, label } = statuses[status]
   return (
     <span className={'badge ' + status}>
       <Icon size={15} aria-hidden="true" />
-      {label}
+      {t(label, fil[status])}
     </span>
   )
 }
 export function VerificationIndicator({ verified }: { verified: boolean }) {
+  const t = useCopy()
   const Icon = verified ? BadgeCheck : CircleHelp
   return (
     <span className="badge verification">
       <Icon size={16} aria-hidden="true" />
-      {verified ? 'Verified' : 'Verification pending'}
+      {verified
+        ? t('Verified', 'Beripikado')
+        : t('Verification pending', 'Sinusuri pa')}
     </span>
   )
 }

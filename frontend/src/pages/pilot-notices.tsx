@@ -23,15 +23,26 @@ export function PilotNotice({ privacy = false }: { privacy?: boolean }) {
           <h2>Maps and directions</h2>
           <p>
             Opening a map sends tile requests for the displayed area to the map
-            provider. That provider can receive your IP address. Choosing “Show
-            driving route” sends the starting point and branch coordinates to
+            provider. That provider can receive your IP address. Requesting a
+            route or travel estimates sends the origin and branch coordinates to
             the routing service named on the map. With live location enabled,
             the route updates as you move. The routing provider may keep request
-            logs. Stop the driving route to end these updates. Opening external
-            directions takes you to an external provider. You can use the branch
-            list and address without opening the map.
+            logs. Stop navigation or the route preview and turn off travel
+            estimates to end these updates. Opening external directions takes
+            you to an external provider. You can use the branch list and address
+            without opening the map.
           </p>
           <h2>Accounts and corrections</h2>
+          <p>
+            Optional customer accounts store your email, a password hash, and
+            the pharmacies, medicine lists and availability alerts you
+            explicitly save. These can reveal sensitive interests. Remove saved
+            items under Saved or delete your customer account from Account. If
+            you enable external alerts, a delivery provider receives your email
+            or browser push subscription and a generic notice without medicine
+            names. Browser language and text size preferences stay on this
+            device.
+          </p>
           <p>
             The portal uses session and security cookies. Appearance preferences
             stay in your browser. The service keeps staff assignments, pharmacy

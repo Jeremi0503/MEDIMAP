@@ -21,6 +21,10 @@ export async function request<T>(
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })
+  if (!res.ok && path.includes('/stock/') && res.status !== 401) {
+    const info = await res.json().catch(() => null)
+    if (typeof info?.message === 'string') throw Error(info.message)
+  }
   if (!res.ok)
     throw Error(
       (
@@ -63,7 +67,13 @@ export function useWrite() {
     onSettled: () => cache.invalidateQueries({ queryKey: ['workspace'] }),
   })
 }
-export type Site = { id: string; name: string; role: string; email: string }
+export type Site = {
+  can_adjust: boolean
+  id: string
+  name: string
+  role: string
+  email: string
+}
 export type Product = {
   product_id: string
   generic_name: string
@@ -71,6 +81,14 @@ export type Product = {
   dosage_form: string
 }
 export type Stock = Product & {
+  unit: string | null
+  packages: { barcode: string; packaging: string; factor: number }[]
+  batched: boolean
+  safety_stock: number
+  nearest: string | null
+  classification: string | null
+  frequency: number
+  brand_name: string | null
   version: number
   status: string
   effective_status: string

@@ -71,9 +71,15 @@ def search_public(
     page: PageNumber = 1,
     page_size: PageSize = 20,
     demo: bool = False,
+    strength: Annotated[str | None, Query(max_length=80)] = None,
+    form: Annotated[str | None, Query(max_length=80)] = None,
 ) -> Page[Product]:
     scope(request, demo)
     stmt = matching(eligible(select(P).where(P.is_demo == demo)), normalized(q))
+    if strength:
+        stmt = stmt.where(P.strength.icontains(strength.strip(), autoescape=True))
+    if form:
+        stmt = stmt.where(P.dosage_form.icontains(form.strip(), autoescape=True))
     rows = db.scalars(stmt.offset((page - 1) * page_size).limit(page_size + 1)).all()
     return Page(
         items=[public_product(r) for r in rows[:page_size]],

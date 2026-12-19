@@ -1,3 +1,5 @@
+import { Save, Share } from '@/features/customer/account'
+import { useCopy } from '@/features/customer/language'
 import {
   lazy,
   Suspense,
@@ -8,7 +10,8 @@ import {
 import { Link, useParams, useSearchParams } from 'react-router'
 import {
   ArrowUpRight,
-  MapPinPlus,
+  ListPlus,
+  Map as MapIcon,
   Phone,
   Store,
   ShieldCheck,
@@ -60,53 +63,99 @@ function Notice({ error, retry }: { error: Error; retry: () => void }) {
     </div>
   )
 }
+function ExploreLinks() {
+  const t = useCopy(),
+    suffix = useDemo() ? '?demo=true' : ''
+  return (
+    <div className="explore-links">
+      <Link to={'/finder' + suffix}>
+        <ListPlus size={19} />
+        {t('Find multiple medicines', 'Maghanap ng maraming gamot')}
+      </Link>
+      <Link to={'/map' + suffix}>
+        <MapIcon size={18} />
+        {t('Nearby pharmacies', 'Mga botika sa malapit')}
+      </Link>
+    </div>
+  )
+}
 export function Home() {
-  const demo = useDemo()
+  const demo = useDemo(),
+    t = useCopy()
   return (
     <>
       <section className="intro customer-hero">
         <div className="intro-copy">
           <h1>
-            Find your medicine. <em>Save the trip.</em>
+            {t('Find your medicine.', 'Hanapin ang gamot.')}{' '}
+            <em>{t('Save the trip.', 'Iwasang masayang ang biyahe.')}</em>
           </h1>
           <p>
-            Search by medicine name and check what participating pharmacies have
-            recently reported near you.
+            {t(
+              'Search by medicine name and check what participating pharmacies have recently reported near you.',
+              'Maghanap ng gamot at tingnan ang mga bagong ulat ng mga botika sa malapit.',
+            )}
           </p>
         </div>
-        <div className="map-art" aria-hidden="true">
-          <div className="city-grid" />
-          <div className="river" />
-          <div className="journey" />
-          <div className="map-marker">
-            <MapPinPlus size={42} />
-          </div>
-          <div className="origin-dot" />
-        </div>
+        <img
+          className="hero-pharmacy"
+          src="/pharmacy.webp"
+          alt=""
+          fetchPriority="high"
+        />
       </section>
       <section className="home-finder" aria-label="Medicine finder">
-        {demo && <p>Fictional demonstration catalog</p>}
+        {demo && (
+          <p>
+            {t(
+              'Fictional demo · try “Demo Fictional Product 01” and Manila',
+              'Demo lamang · subukan ang “Demo Fictional Product 01” at Maynila',
+            )}
+          </p>
+        )}
         <SearchBox />
+        <ExploreLinks />
+        {!demo &&
+          demoSupported &&
+          ['localhost', '127.0.0.1', '[::1]'].includes(
+            window.location.hostname,
+          ) && (
+            <Link className="demo-switch" to="/?demo=true">
+              {t(
+                'Try the fictional demo catalog',
+                'Subukan ang katalogo ng demo',
+              )}
+            </Link>
+          )}
       </section>
       <section className="how">
-        <h2>How MedicineMap works</h2>
+        <h2>{t('How MedicineMap works', 'Paano gumagana ang MedicineMap')}</h2>
         <div className="steps">
           {(
             [
               [
                 Search,
-                'Choose your medicine',
-                'Match the name, strength and dosage form on your packaging.',
+                t('Choose your medicine', 'Piliin ang gamot'),
+                t(
+                  'Match the name, strength and dosage form on your packaging.',
+                  'Itugma ang pangalan, lakas at anyo na nasa pakete.',
+                ),
               ],
               [
                 MapPin,
-                'Find a branch',
-                'Choose an area or explore all pharmacies reporting that product.',
+                t('Find a branch', 'Humanap ng botika'),
+                t(
+                  'Choose an area or explore all pharmacies reporting that product.',
+                  'Piliin ang lugar o tingnan ang mga botikang nag-ulat ng gamot.',
+                ),
               ],
               [
                 Phone,
-                'Call before you go',
-                'Check the confirmation time and call the branch before traveling.',
+                t('Call before you go', 'Tumawag bago bumiyahe'),
+                t(
+                  'Check the confirmation time and call the branch before traveling.',
+                  'Tingnan ang oras ng ulat at tumawag muna.',
+                ),
               ],
             ] as const
           ).map(([Icon, title, copy]) => {
@@ -123,21 +172,29 @@ export function Home() {
       <div className="home-details">
         <section>
           <ShieldCheck />
-          <h2>How recent is a report?</h2>
+          <h2>{t('How recent is a report?', 'Gaano kabago ang ulat?')}</h2>
           <p>
-            Each report has a confirmation time. Once its freshness window ends,
-            the status changes to Unconfirmed.
+            {t(
+              'Each report has a confirmation time. Once its freshness window ends, the status changes to Unconfirmed.',
+              'May oras ng kumpirmasyon ang bawat ulat. Kapag paso na ang ulat, magiging Hindi kumpirmado ang katayuan.',
+            )}
           </p>
           <Link to={demo ? '/help?demo=true' : '/help'}>
-            Understand availability →
+            {t('Understand availability', 'Unawain ang mga ulat')} →
           </Link>
         </section>
         <section className="directory-callout">
           <Store />
-          <h2>For pharmacies</h2>
-          <p>See how branch teams manage their reported availability.</p>
+          <h2>{t('For pharmacies', 'Para sa mga botika')}</h2>
+          <p>
+            {t(
+              'See how branch teams manage their reported availability.',
+              'Tingnan kung paano pinamamahalaan ng mga botika ang mga ulat.',
+            )}
+          </p>
           <Link to="/pharmacy">
-            Pharmacy workspace <ArrowUpRight size={16} />
+            {t('Pharmacy workspace', 'Portal ng botika')}{' '}
+            <ArrowUpRight size={16} />
           </Link>
         </section>
       </div>
@@ -145,11 +202,14 @@ export function Home() {
   )
 }
 export function Info({ help = false }: { help?: boolean }) {
-  const email = import.meta.env.VITE_SUPPORT_EMAIL
+  const t = useCopy(),
+    email = import.meta.env.VITE_SUPPORT_EMAIL
   return (
     <article className="info">
       <h1 className="page-title">
-        {help ? 'Help and support' : 'About MedicineMap'}
+        {help
+          ? t('Help and support', 'Tulong at suporta')
+          : t('About MedicineMap', 'Tungkol sa MedicineMap')}
       </h1>
       <p className="lead">
         MedicineMap helps you find participating pharmacies that recently
@@ -158,10 +218,34 @@ export function Info({ help = false }: { help?: boolean }) {
       <h2>Reading availability</h2>
       {(
         [
-          ['IN_STOCK', 'The branch reported the product in stock.'],
-          ['LOW_STOCK', 'The branch reported limited stock.'],
-          ['OUT_OF_STOCK', 'The branch last reported no stock.'],
-          ['UNCONFIRMED', 'The confirmation has expired or is missing.'],
+          [
+            'IN_STOCK',
+            t(
+              'The branch reported the product in stock.',
+              'May stock ayon sa botika.',
+            ),
+          ],
+          [
+            'LOW_STOCK',
+            t(
+              'The branch reported limited stock.',
+              'Kaunti na lang ang stock ayon sa botika.',
+            ),
+          ],
+          [
+            'OUT_OF_STOCK',
+            t(
+              'The branch last reported no stock.',
+              'Walang stock sa huling ulat ng botika.',
+            ),
+          ],
+          [
+            'UNCONFIRMED',
+            t(
+              'The confirmation has expired or is missing.',
+              'Paso na ang ulat o wala pang kumpirmasyon.',
+            ),
+          ],
         ] as const
       ).map(([s, t]) => (
         <div className="status-row" key={s}>
@@ -186,8 +270,8 @@ export function Info({ help = false }: { help?: boolean }) {
     </article>
   )
 }
-function ReportBadge({ branch }: { branch: Branch }) {
-  const deadline = Date.parse(branch.expires_at ?? '')
+function useFresh(expires: string | null | undefined) {
+  const deadline = Date.parse(expires ?? '')
   const subscribe = useCallback(
     (changed: () => void) => {
       let timer: number | undefined
@@ -209,12 +293,16 @@ function ReportBadge({ branch }: { branch: Branch }) {
     },
     [deadline],
   )
-  const fresh = useSyncExternalStore(subscribe, () => deadline > Date.now())
+  return useSyncExternalStore(subscribe, () => deadline > Date.now())
+}
+function ReportBadge({ branch }: { branch: Branch }) {
+  const fresh = useFresh(branch.expires_at)
   const status =
     fresh && branch.availability ? branch.availability : 'UNCONFIRMED'
   return <AvailabilityBadge status={statuses[status]} />
 }
-function Summary({ b }: { b: Branch }) {
+export function Summary({ b }: { b: Branch }) {
+  const t = useCopy()
   return (
     <>
       <div className="badges">
@@ -230,21 +318,29 @@ function Summary({ b }: { b: Branch }) {
           (b.straight_line_distance_m / 1000).toFixed(1) +
             ' km straight-line · '}
         {b.open_now === null
-          ? 'Hours unpublished'
+          ? t('Hours unpublished', 'Walang oras na nakasaad')
           : b.open_now
-            ? 'Open now'
-            : 'Closed now'}
+            ? t('Open now', 'Bukas ngayon')
+            : t('Closed now', 'Sarado ngayon')}
       </small>
       {b.availability && <small>{confirmed(b.last_confirmed_at)}</small>}
     </>
   )
 }
 export function Directory() {
-  const demo = useDemo()
+  const demo = useDemo(),
+    t = useCopy()
   return (
     <>
-      <h1 className="page-title">Find a medicine</h1>
-      <p className="lead">Select an exact product to see pharmacy reports.</p>
+      <h1 className="page-title">
+        {t('Find a medicine', 'Maghanap ng gamot')}
+      </h1>
+      <p className="lead">
+        {t(
+          'Select an exact product to see pharmacy reports.',
+          'Piliin ang eksaktong gamot upang makita ang mga ulat ng botika.',
+        )}
+      </p>
       {demo ? (
         <p>Fictional demonstration catalog</p>
       ) : (
@@ -258,6 +354,7 @@ export function Directory() {
         )
       )}
       <SearchBox key={String(demo)} />
+      <ExploreLinks />
     </>
   )
 }
@@ -269,14 +366,18 @@ export function Results() {
 function ResultList() {
   const { id = '' } = useParams(),
     demo = useDemo(),
-    { place } = usePlace()
+    { place, setPlace } = usePlace(),
+    t = useCopy()
+  const [hours, changeHours] = useState('')
   const [status, filter] = useState(''),
     [radius, setRadius] = useState('10'),
     [sort, setSort] = useState(
       place?.name === 'Current location' ? 'distance' : 'availability',
     ),
     [page, paginate] = useState(1),
-    [map, showMap] = useState(place?.name === 'Current location'),
+    [map, showMap] = useState(
+      place?.name === 'Current location' || place?.name === 'Map center',
+    ),
     [selected, select] = useState('')
   const product = useApi<Product>('medicines/' + id + '?' + query({ demo }))
   const result = useApi<Page<Branch>>(
@@ -287,6 +388,8 @@ function ResultList() {
         page,
         page_size: 10,
         availability: status || undefined,
+        open_now: hours === 'open' || undefined,
+        always_open: hours === 'always',
         latitude: place?.latitude,
         longitude: place?.longitude,
         radius_km: place ? radius : undefined,
@@ -320,11 +423,18 @@ function ResultList() {
         <Notice error={product.error} retry={product.refetch} />
       )}
       <SearchBox key={product.data?.id} initial={product.data} />
-      <h2 className="section-title">Pharmacy reports</h2>
-      <p>{warning}</p>
+      <h2 className="section-title">
+        {t('Pharmacy reports', 'Mga ulat ng botika')}
+      </h2>
+      <p>
+        {t(
+          warning,
+          'Maaaring magbago ang stock. Tawagan muna ang botika bago bumiyahe.',
+        )}
+      </p>
       <div className="filters">
         <label>
-          Availability
+          {t('Availability', 'Stock')}
           <select
             value={status}
             onChange={(e) => {
@@ -332,7 +442,7 @@ function ResultList() {
               paginate(1)
             }}
           >
-            <option value="">All statuses</option>
+            <option value="">{t('All statuses', 'Lahat')}</option>
             {Object.keys(statuses).map((s) => (
               <option key={s} value={s}>
                 {s.replaceAll('_', ' ').toLowerCase()}
@@ -341,7 +451,7 @@ function ResultList() {
           </select>
         </label>
         <label>
-          Search radius
+          {t('Search radius', 'Layo')}
           <select
             disabled={!place}
             value={radius}
@@ -358,7 +468,7 @@ function ResultList() {
           </select>
         </label>
         <label>
-          Sort by
+          {t('Sort by', 'Ayusin ayon sa')}
           <select
             value={place ? sort : 'availability'}
             onChange={(e) => {
@@ -366,14 +476,33 @@ function ResultList() {
               paginate(1)
             }}
           >
-            <option value="availability">Recent positive reports first</option>
+            <option value="availability">
+              {t(
+                'Recent positive reports first',
+                'Unahin ang bagong ulat na may stock',
+              )}
+            </option>
             <option disabled={!place} value="distance">
-              Nearest first
+              {t('Nearest first', 'Pinakamalapit muna')}
             </option>
           </select>
         </label>
+        <label>
+          {t('Opening hours', 'Oras')}
+          <select
+            value={hours}
+            onChange={(e) => {
+              changeHours(e.target.value)
+              paginate(1)
+            }}
+          >
+            <option value="">{t('All hours', 'Lahat')}</option>
+            <option value="open">{t('Open now', 'Bukas ngayon')}</option>
+            <option value="always">24/7</option>
+          </select>
+        </label>
         <button aria-pressed={map} onClick={() => showMap(!map)}>
-          {map ? 'List only' : 'Show map'}
+          {map ? t('List only', 'Listahan') : t('Show map', 'Ipakita ang mapa')}
         </button>
       </div>
       {result.isLoading && <p role="status">Loading branch reports…</p>}
@@ -389,7 +518,12 @@ function ResultList() {
         {map && rows.length > 0 && (
           <div className="results-map">
             <Suspense fallback={<p>Loading map…</p>}>
-              <BranchMap rows={rows} selected={selected} onSelect={mark} />
+              <BranchMap
+                rows={rows}
+                selected={selected}
+                onSelect={mark}
+                onArea={setPlace}
+              />
             </Suspense>
           </div>
         )}
@@ -463,7 +597,8 @@ function ResultList() {
   )
 }
 export function Detail() {
-  const { branchId = '' } = useParams(),
+  const t = useCopy(),
+    { branchId = '' } = useParams(),
     [params] = useSearchParams(),
     product = params.get('product'),
     demo = useDemo()
@@ -481,6 +616,7 @@ export function Detail() {
   )
   const b = branch.data,
     stock = reports.data?.items[0]
+  const current = useFresh(stock?.expires_at)
   const { place } = usePlace()
   const [report, setReport] = useState(false),
     [issue, setIssue] = useState('incorrect_hours'),
@@ -514,14 +650,18 @@ export function Detail() {
       <h1 className="page-title">{b.name}</h1>
       <div className="detail-grid">
         <section className="branch-card">
-          <Summary b={b} />
+          <Summary b={b} />{' '}
+          <div className="inline-actions">
+            <Save branch={b} />
+            <Share branch={b} />
+          </div>
           <a
             className="text-action"
             href={b.directions_url}
             target="_blank"
             rel="noreferrer"
           >
-            Get directions <ArrowUpRight size={16} />
+            {t('Get directions', 'Mga direksiyon')} <ArrowUpRight size={16} />
           </a>
           {b.contact_number ? (
             <a
@@ -532,9 +672,11 @@ export function Detail() {
               {b.contact_number}
             </a>
           ) : (
-            <p>Contact number unpublished</p>
+            <p>
+              {t('Contact number unpublished', 'Walang numero ng telepono')}
+            </p>
           )}
-          <h2>Operating hours</h2>
+          <h2>{t('Operating hours', 'Mga oras ng pagbubukas')}</h2>
           <small>Philippine time · Asia/Manila</small>
           {b.hours.length ? (
             b.hours.map((h) => (
@@ -555,7 +697,7 @@ export function Detail() {
               </p>
             ))
           ) : (
-            <p>No schedule published.</p>
+            <p>{t('No schedule published.', 'Walang nakasaad na iskedyul.')}</p>
           )}
         </section>
         <section id="directions" className="route-panel">
@@ -564,7 +706,13 @@ export function Detail() {
             <p>Fictional branch. Use this route for demonstration only.</p>
           )}
           <Suspense fallback={<p>Loading map…</p>}>
-            <RouteMap key={[b.branch_id, place?.name].join('/')} branch={b} />
+            {(!product || med.data) && (
+              <RouteMap
+                products={med.data ? [med.data] : []}
+                key={[b.branch_id, place?.name].join('/')}
+                branch={b}
+              />
+            )}
           </Suspense>
         </section>
       </div>
@@ -584,11 +732,27 @@ export function Detail() {
           ) : (
             <p>No report for this medicine.</p>
           )}
-          <p>{warning}</p>
+          <p>
+            {t(
+              warning,
+              'Maaaring magbago ang stock. Tawagan muna ang botika bago bumiyahe.',
+            )}
+          </p>
+          {med.data && (
+            <div className="inline-actions">
+              <Save products={[med.data]} />
+              {reports.isSuccess &&
+                (!current ||
+                  stock?.availability === 'OUT_OF_STOCK' ||
+                  stock?.availability === 'UNCONFIRMED') && (
+                  <Save branch={b} products={[med.data]} />
+                )}
+            </div>
+          )}
         </section>
       )}
       <button className="text-action" onClick={() => setReport(!report)}>
-        Report inaccurate information
+        {t('Report inaccurate information', 'Iulat ang maling impormasyon')}
       </button>
       {report && (
         <form

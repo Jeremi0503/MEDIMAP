@@ -8,3 +8,8 @@
 6. **Respond to a correction.** Open Reports, check the branch and investigate the stated issue. A report or request for reconfirmation leaves stock unchanged. Record a fresh observation or correct the profile after checking. Use Help or the approved pilot support contact for access issues. Send the time, affected workflow and request ID if available. Keep patient details, passwords and precise customer locations out of support messages.
 
 The customer sees pharmacy-reported availability. Ask customers to call ahead. MedicineMap does not dispense medicines, recommend treatments or guarantee stock. See the [onboarding and verification procedure](PHARMACY_ONBOARDING.md).
+
+
+## Stock operations
+
+See [Pharmacy inventory operations](PHARMACY_INVENTORY.md) for step-by-step instructions on the dashboard, opening stock, barcodes, batch safety, deliveries, counts, transfers, adjustment permissions, exports and forecasts. Reports still contains customer accuracy feedback. Analytics covers operational reports. Inventory history retains older observations made before the movement ledger was introduced.

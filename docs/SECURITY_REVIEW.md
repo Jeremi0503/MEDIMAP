@@ -29,3 +29,9 @@
 4. No Git history was available for historical secret scanning. Advisory reports are point-in-time matches, not a guarantee about the deployed artifact. Container scanning, deployed infrastructure review and independent manual accessibility testing remain open.
 
 For commands, measurements and release verification steps see [the test report](TEST_REPORT.md).
+
+## Customer changes, 2026-12-20
+
+Customer sessions are independent of workforce roles. Registration and login require a trusted origin, use the existing shared password hashing capacity limit and rate limits, and issue random session and CSRF cookies. Only digests are stored. Customer actions are scoped by authenticated owner and demo flag. Customer APIs use no-store. Only explicitly saved products and branches enter personal storage. Sharing a branch omits product details. Navigation uses the current device fix without recording a journey history. The browser, tile provider and routing service can retain request information. Keep query strings and POST bodies out of operational logs.
+
+Optional external delivery is disabled by default. Validate operator relay authorization, verified email ownership, destination restrictions, retries and subscription revocation on shared devices before activation. Limit outbound worker access to the approved relay and review least privilege. Review physical-device privacy, authentication abuse, account recovery, regional retention requirements, restricted runtime grants and backup destruction policy before a public launch. No external provider or live delivery test was performed.

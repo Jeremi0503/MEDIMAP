@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     postgres_password: SecretStr | None = None
     postgres_password_file: Path | None = None
     session_retention_days: int = Field(default=7, ge=1, le=90)
+    alert_relay_url: str = ""
+    alert_relay_token: SecretStr | None = None
+    push_public_key: str = ""
 
     @model_validator(mode="after")
     def deployment_settings(self) -> "Settings":

@@ -21,7 +21,7 @@ def make_engine(url: URL, freshness_hours: int = 24) -> Engine:
     )
 
 
-PILOT_REVISION = "0011_platform_suspension"
+PILOT_REVISION = "0013_stock"
 
 
 def postgis_is_ready(engine: Engine | None, *, pilot: bool = False) -> bool:

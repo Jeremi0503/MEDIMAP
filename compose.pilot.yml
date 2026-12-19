@@ -62,6 +62,9 @@ services:
     environment:
       <<: *api-env
       POSTGRES_USER: mm_app
+      ALERT_RELAY_URL: ${ALERT_RELAY_URL:-}
+      ALERT_RELAY_TOKEN: ${ALERT_RELAY_TOKEN:-}
+      PUSH_PUBLIC_KEY: ${PUSH_PUBLIC_KEY:-}
       POSTGRES_PASSWORD_FILE: /run/secrets/runtime_password
     secrets: [runtime_password]
     command: [".venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--proxy-headers", "--forwarded-allow-ips", "*", "--log-config", "app/core/uvicorn-pilot.json"]
@@ -70,6 +73,18 @@ services:
       interval: 10s
       timeout: 6s
       retries: 8
+  alerts:
+    <<: *api
+    profiles: [notifications]
+    networks: [database, alert_egress]
+    environment:
+      <<: *api-env
+      POSTGRES_USER: mm_app
+      POSTGRES_PASSWORD_FILE: /run/secrets/runtime_password
+      ALERT_RELAY_URL: ${ALERT_RELAY_URL:-}
+      ALERT_RELAY_TOKEN: ${ALERT_RELAY_TOKEN:-}
+    secrets: [runtime_password]
+    command: [".venv/bin/python", "-m", "app.alerts"]
   frontend:
     image: medicinemap-web:${RELEASE_TAG:?Set release tag}
     build:
@@ -78,6 +93,8 @@ services:
       args:
         VITE_PILOT: "true"
         VITE_ROUTING_URL: ${VITE_ROUTING_URL:-}
+        VITE_WALKING_URL: ${VITE_WALKING_URL:-}
+        VITE_CYCLING_URL: ${VITE_CYCLING_URL:-}
         VITE_SUPPORT_EMAIL: ${VITE_SUPPORT_EMAIL:-}
         VITE_TILE_URL: ${VITE_TILE_URL:-}
         VITE_TILE_ATTRIBUTION: ${VITE_TILE_ATTRIBUTION:-}
@@ -101,6 +118,7 @@ services:
 volumes:
   pilot_db:
 networks:
+  alert_egress: {}
   database: {internal: true}
   ingress: {internal: true}
   edge: {}

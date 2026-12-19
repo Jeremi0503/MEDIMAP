@@ -41,3 +41,29 @@ A one-kilometer geography predicate on the seeded branch table used an index sca
 4. Check sign-in in light and dark modes, navigate the finder with the keyboard, and try a branch inventory update on a narrow screen.
 
 Docker image builds, Compose runtime checks and hosted GitHub Actions were not run; Docker was unavailable and the snapshot had no Git metadata. The Python application was compiled and served natively. Manual screen-reader testing, physical devices, Firefox/WebKit, low-end mobile profiling, production-scale concurrency and deployment-specific security checks remain outstanding. See [the security review](SECURITY_REVIEW.md).
+
+## Customer upgrade verification, 2026-12-20
+
+Tests used a separate local PostgreSQL 18/PostGIS installation, a dedicated test database, and a distinct seeded browser database. Application data was fictional. No existing user database was reset.
+
+| Verification | Result |
+| --- | --- |
+| Backend | `python -m pytest -q -p no:cacheprovider --tb=short` with RUN_POSTGIS_TESTS=1 passed all 36 tests in 69.49 s. Customer tests cover filtering, complete and partial matches, approval and demo isolation, 24/7 hours, origin and CSRF checks, workspace denial, alerts and deletion. |
+| Schema | `alembic current --check-heads` returned 0012_customer. The integration fixture exercised migration downgrade and upgrade. Both Compose files parsed as YAML. |
+| Static checks | Ruff check and format check, mypy over 60 files, ESLint, Prettier and strict TypeScript passed. |
+| Unit tests | `npm.cmd test -- --pool=threads` passed 6 tests, including closing boundaries, stale and incomplete coverage, turn progression, off-route fixes and arrival. |
+| Browser tests | `npm.cmd run test:e2e -- --workers=1 --reporter=list` passed all 19 Chromium tests. New cases cover guest lists and comparison without tiles, customer registration and erasure, tablet settings, manual area changes, simulated walking guidance, reroute, arrival and stop. Existing admin and workforce tests ran against the isolated browser fixture. |
+| Build | Standard and VITE_PILOT=true Vite builds passed. Pilot main JavaScript was 496.27 kB (154.18 kB gzip). Leaflet and guidance load separately. |
+| Manual smoke | Reviewed home at desktop, tablet and phone widths, the narrow portal form, admin overview and tile failure fallback. Exercised a two-branch bicycle route and car time matrix with simulated provider responses. The finder fit 320 CSS pixels. Same-origin health and readiness checks returned ok and ready. |
+
+The initial driving regression reproduced transient geolocation failure during movement. Retaining the watch on a recoverable interruption fixed it. The initial restock-conflict test assumed the first seed product had stock. It now uses an API-confirmed positive. Tests rely on deterministic simulated GPS and routing data. No live road accuracy, physical wake lock, audio quality, real email or push delivery is asserted. Docker was unavailable. Container startup, pilot egress, hosted CI, cross-browser behavior, manual screen-reader review, load and live provider tests remain outstanding. See [manual verification](CUSTOMER_UPGRADE.md).
+
+
+## Pharmacy stock verification on 2026-12-20
+
+- Local PostgreSQL 18 and PostGIS integration run with RUN_POSTGIS_TESTS=1 passed 39 backend tests. The three Windows launcher tests passed separately. Ruff check and format verification passed. Strict mypy checked 68 files. A separate uv sync --locked --no-dev environment loaded FastAPI and the stock routes.
+- Revision 0013_stock was confirmed with alembic current --check-heads. A populated 0012_customer round trip preserved all 25 fictional inventory rows including quantities, versions, confirmation timestamps and history. Populated operations blocked downgrade. Tests covered rollback, FEFO, reversal, expiry, held stock, duplicate writes, outstanding receipts, destination-only receipt, source balance redaction and manager-only actions.
+- A local transaction applied pilot grants to a temporary restricted role, read the balances and public view and inserted a triggered report. The role had append access without update or delete privileges on movements or update access on events. The transaction was rolled back.
+- ESLint, Prettier, tsc --noEmit, six Vitest tests and the VITE_PILOT=true production build passed. Local browser checks at a 390 px viewport found no document overflow on the pharmacy pages. The camera library is a separate on-demand chunk.
+- Docker CLI was unavailable. Container builds and pilot Compose checks remain open. Physical camera switching, USB scanner behavior, device-specific barcode formats and representative pilot-volume performance require on-site checks. No real pharmacy data or public deployment was used.
+- The final Chromium Playwright run passed all 21 tests with one worker. The two new workflows cover packaging, duplicate manual scans, stock adjustments, manager-approved counts, partial order receipts and lot quarantine. The browser suite used separate fictional branch data. Its two temporary databases and application servers were removed after verification. The pre-existing local launcher and its database were left in place.

@@ -194,6 +194,7 @@ type Member = {
   role: string
   active: boolean
   revoked_at: string | null
+  can_adjust: boolean
   account_editable: boolean
 }
 export function Staff({ root }: { root: string }) {
@@ -268,6 +269,27 @@ export function Staff({ root }: { root: string }) {
                 >
                   {m.revoked_at ? 'Restore assignment' : 'Suspend assignment'}
                 </button>
+                {!m.revoked_at && (
+                  <button
+                    disabled={write.isPending}
+                    onClick={() => {
+                      if (
+                        confirm(
+                          'Change stock adjustment access for ' + m.email + '?',
+                        )
+                      )
+                        write.mutate({
+                          method: 'POST',
+                          path: root + '/stock/permissions/' + m.id,
+                          body: { can_adjust: !m.can_adjust },
+                        })
+                    }}
+                  >
+                    {m.can_adjust
+                      ? 'Restrict adjustments'
+                      : 'Allow adjustments'}
+                  </button>
+                )}
                 {m.account_editable && (
                   <button
                     disabled={!reason.trim() || write.isPending}

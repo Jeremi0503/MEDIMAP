@@ -11,4 +11,8 @@ GRANT INSERT, UPDATE ON auth_sessions, pharmacies, pharmacy_branches, branch_mem
 GRANT UPDATE (active, platform_suspended) ON users TO mm_app;
 GRANT DELETE ON medicine_aliases, business_hours TO mm_app;
 GRANT INSERT ON audit_logs, pharmacy_verifications, inventory_history TO mm_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON customers, customer_sessions, customer_saved TO mm_app;
+GRANT SELECT ON stock_balances, lot_balances TO mm_app;
+GRANT SELECT, INSERT ON stock_movements, stock_events, supply_links, stock_codes TO mm_app;
+GRANT SELECT, INSERT, UPDATE ON suppliers, stock_batches, stock_documents, stock_lines TO mm_app;
 COMMIT;

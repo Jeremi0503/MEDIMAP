@@ -9,12 +9,23 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm.attributes import flag_modified
+from starlette.concurrency import run_in_threadpool
 
-from app.api.v1.inventory import Limit, Offset, Report, Scope, calculated, labels, write_observation
+from app.api.v1.inventory import (
+    Limit,
+    Offset,
+    Report,
+    Scope,
+    calculated,
+    labels,
+    require_adjust,
+    write_observation,
+)
 from app.core.access import Actor, Database
 from app.db.models import AuditLog, BranchInventory, InventoryImport, MedicineProduct
+from app.stock.sheets import MIME, read_excel
 
 router = APIRouter(prefix="/pharmacy/branches/{branch_id}/imports", tags=["Inventory imports"])
 HEADERS = ["product_id", "tracking_enabled", "status", "quantity", "low_stock_threshold"]
@@ -23,14 +34,15 @@ MAX_ROWS = 500
 
 
 async def upload(request: Request) -> bytes:
-    if request.headers.get("content-type", "").split(";")[0] != "text/csv":
-        raise HTTPException(415, "Upload a UTF-8 CSV file")
+    mime = request.headers.get("content-type", "").split(";")[0]
+    if mime not in ("text/csv", MIME):
+        raise HTTPException(415, "Upload a UTF-8 CSV file or a plain Excel workbook")
     content = bytearray()
     async for chunk in request.stream():
         if len(content) + len(chunk) > MAX_BYTES:
             raise HTTPException(413, "Maximum file size is 256 KiB")
         content.extend(chunk)
-    return bytes(content)
+    return await run_in_threadpool(read_excel, bytes(content)) if mime == MIME else bytes(content)
 
 
 Upload = Annotated[bytes, Depends(upload)]
@@ -168,6 +180,14 @@ def inspect(
             .where(BranchInventory.branch_id == scope.id, BranchInventory.product_id.in_(ids))
         )
     }
+    batched = set(
+        db.scalars(
+            text(
+                "SELECT DISTINCT inventory_id FROM stock_batches WHERE branch_id=:b AND inventory_id=ANY(:ids)"
+            ),
+            {"b": scope.id, "ids": [s.id for s in stocks.values()]},
+        )
+    )
     digest = hashlib.sha256(content)
     preview: list[dict[str, object]] = []
     for line, pid, report in rows:
@@ -178,6 +198,9 @@ def inspect(
             )
             continue
         stock = stocks.get(pid)
+        if stock and stock.id in batched:
+            errors.append({"row": line, "message": "Use batch adjustments for this product"})
+            continue
         report.expected_version = stock.version if stock else 0
         digest.update(f"|{pid}:{report.expected_version}:{product.revision}".encode())
         threshold = (
@@ -207,6 +230,7 @@ def inspect(
 
 @router.post("/preview")
 def preview(scope: Scope, actor: Actor, db: Database, content: Upload) -> dict[str, object]:
+    require_adjust(db, scope, actor.id)
     rows, details, errors, digest, _ = inspect(content, scope, db)
     receipt = None
     if not errors:

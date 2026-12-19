@@ -1,3 +1,4 @@
+import { Preferences } from '@/features/customer/preferences'
 import { Analytics } from '@/features/workspace/productivity'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -195,6 +196,7 @@ function Settings({ p }: { p: Profile }) {
   return (
     <article className="surface">
       <h2>Administration account</h2>
+      <Preferences />
       <p>{p.email}</p>
       <p>Inventory freshness · {p.freshness_hours} hours</p>
       <p>Verification policy · {p.verification_days} days</p>

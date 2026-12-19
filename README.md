@@ -1,9 +1,30 @@
-<<<<<<< HEAD
 # MedicineMap – Pharmacy Availability and Medicine Locator Platform
 
 **Find the medicine. Find the pharmacy. Save the trip.**
 
 MedicineMap helps customers search for approved medicine products and locate verified participating pharmacies that have recently reported availability. Customers can check when a branch reported its stock status and contact the branch before traveling.
+
+## Run the local demo in one command
+
+Open PowerShell in the MedicineMap folder and run this command.
+
+```powershell
+& '.\Start MedicineMap.cmd'
+```
+
+The launcher starts PostgreSQL, the API and the website, then opens the demo in your browser. Keep the terminal open while you use the app. Press **Enter** in the terminal to stop it. A second launch opens the existing demo.
+
+The launcher uses the saved demo database and accounts on this machine. On a fresh Windows setup, it needs Python 3.13, Node.js 24 and PostgreSQL 18 with PostGIS. It installs missing project dependencies, creates a separate local demo database, runs the migrations and loads fictional data. The local demo needs no Docker or `.env` setup. Use the manual setup below if you want to connect to a different database.
+
+## Pharmacy stock operations
+
+If the demo was already open when you updated the project, press Enter in its launcher window before starting it again. Sign in through [portal sign in](http://127.0.0.1:5173/auth/sign-in). Choose your branch and open Inventory. The [inventory guide](docs/PHARMACY_INVENTORY.md) covers units, barcodes, deliveries, expiry, counts, permissions, reporting, limits and manual checks.
+
+## Customer discovery and navigation
+
+Upgrade the configured database to `0013_stock` before starting this version. See the [customer guide and configuration](docs/CUSTOMER_UPGRADE.md) for Windows instructions, account privacy, travel profiles, notification delivery and limits. Use the updated dependency locks for Excel and camera scanning.
+
+For an existing local development seed, open [the fictional demo](http://127.0.0.1:5173/?demo=true), search for **Demo Fictional Product 02** and choose Manila. For two branches try **02** and **07** in the multiple medicine finder. The default catalog intentionally excludes demo data. Selecting a city works without GPS. Use simulated coordinates for demo navigation.
 
 ## MVP interfaces
 
@@ -161,7 +182,4 @@ Both Overview pages now show freshness, effective stock distribution, changes ov
 
 ### Phase 13 upgrade and verification
 
-Rebuild with the updated dependency locks and run `docker compose exec backend .venv/bin/alembic upgrade head` before serving requests. The current revision is `0011_platform_suspension`. Operators upgrading an existing deployment should review previously reactivated staff accounts in the audit log. See the [test results and manual walkthrough](docs/TEST_REPORT.md) and [security findings and deployment checks](docs/SECURITY_REVIEW.md).
-=======
-# MEDIMAP
->>>>>>> 6cfd92686b1eb4939285762f6668aba4b188b420
+Rebuild with the updated dependency locks and run `docker compose exec backend .venv/bin/alembic upgrade head` before serving requests. The Phase 13 revision was `0011_platform_suspension`. The current head is `0013_stock`. Operators upgrading an existing deployment should review previously reactivated staff accounts in the audit log. See the [test results and manual walkthrough](docs/TEST_REPORT.md) and [security findings and deployment checks](docs/SECURITY_REVIEW.md).

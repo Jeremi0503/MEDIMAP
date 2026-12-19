@@ -7,7 +7,10 @@
 :root {
   color-scheme: light dark;
   --background: light-dark(#f6f9fa, #101b1c);
-  --foreground: light-dark(#123d36, #e1efeb);
+  --foreground: light-dark(#172b29, #e1efeb);
+  --success: light-dark(#15803d, #86efac);
+  --warning: light-dark(#b45309, #fcd34d);
+  --danger: light-dark(#dc2626, #fca5a5);
   --card: light-dark(#ffffff, #172627);
   --card-foreground: var(--foreground);
   --popover: var(--card);

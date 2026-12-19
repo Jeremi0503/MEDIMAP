@@ -52,3 +52,7 @@ At widths up to 960 CSS pixels, the header uses compact navigation. On larger sc
 Target WCAG 2.2 AA. Use semantic landmarks, labeled inputs, clear heading order, visible focus, logical keyboard order, and touch targets aimed at 44 by 44 CSS pixels. Announce meaningful result count and mutation status changes without announcing every keystroke. Connect input errors to their fields and restore focus when a dialog closes. Give status and map selection a text equivalent in the list. Honor reduced-motion preferences and preserve readability during loading and error states.
 
 The customer finder combines a labeled medicine combobox, optional location selector and explicit submit action. Public results use all four text-and-icon availability badges. List view is the default. Map markers correspond to the visible result page and preserve access to the list when tiles fail. Confirmation timestamps display Philippine time.
+
+## Customer and portal refresh
+
+Use the Inter type scale, primary #087F73, secondary #123D36, background #F6F9FA, white surfaces, foreground #172B29, success #15803D, warning #B45309 and danger #DC2626. Use higher contrast text on tinted surfaces. Status labels, icons and numbered map pins supplement color. The home illustration is decorative. The mobile quick bar and compact portal menus switch at 960 px. The map list supports pointer resizing, keyboard arrows and a list-only alternative. Preferences store language, text scale and appearance locally. Respect reduced motion and retain visible focus.

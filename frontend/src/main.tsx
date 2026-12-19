@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { App } from './app'
 import './index.css'
+import './modern.css'
 
 const root = document.getElementById('root')
 if (!root) {

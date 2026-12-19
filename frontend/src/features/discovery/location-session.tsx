@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useRef } from 'react'
 import { Outlet } from 'react-router'
 import type { Place } from './api'
 
@@ -8,6 +8,7 @@ export function LocationSession() {
   const [live, setLive] = useState<Place | null>(null)
   const [anchor, setAnchor] = useState<Place | null>(null)
   const [message, setMessage] = useState('')
+  const navigating = useRef(false)
 
   useEffect(() => {
     if (!tracking) return
@@ -17,6 +18,7 @@ export function LocationSession() {
     let latest: Place
     function refreshSearch() {
       timer = undefined
+      if (navigating.current) return
       nextSearch = Date.now() + 15000
       // Keep full-precision fixes on the map. Nearby searches only need a local origin.
       const latitude = Number(latest.latitude.toFixed(4))
@@ -28,12 +30,15 @@ export function LocationSession() {
       )
     }
     const id = navigator.geolocation.watchPosition(
-      ({ coords }) => {
+      ({ coords, timestamp }) => {
         if (!active) return
         latest = {
           name: 'Current location',
           latitude: coords.latitude,
           longitude: coords.longitude,
+          accuracy: coords.accuracy,
+          heading: coords.heading,
+          timestamp,
         }
         setLive(latest)
         setMessage('Live location is on.')
@@ -43,8 +48,14 @@ export function LocationSession() {
           else timer = window.setTimeout(refreshSearch, delay)
         }
       },
-      () => {
+      (error) => {
         if (!active) return
+        if (latest && error?.code !== 1) {
+          setLive({ ...latest, timestamp: 0 })
+          setMessage('GPS signal interrupted. Waiting for a new fix.')
+          return
+        }
+        active = false
         setTracking(false)
         setLive(null)
         setAnchor(null)
@@ -60,6 +71,7 @@ export function LocationSession() {
   }, [tracking])
 
   function startTracking() {
+    navigating.current = false
     if (!navigator.geolocation?.watchPosition) {
       setMessage('Location unavailable. Choose a city or search anywhere.')
       return
@@ -67,13 +79,14 @@ export function LocationSession() {
     setMessage('Finding your location…')
     setTracking(true)
   }
-  function setPlace(value: Place | null) {
+  const setPlace = useCallback((value: Place | null) => {
+    navigating.current = false
     setTracking(false)
     setLive(null)
     setAnchor(null)
     setMessage('')
     setManual(value)
-  }
+  }, [])
   return (
     <Outlet
       context={{
@@ -82,6 +95,9 @@ export function LocationSession() {
         tracking,
         message,
         startTracking,
+        beginGuidance: () => {
+          navigating.current = true
+        },
         setPlace,
       }}
     />

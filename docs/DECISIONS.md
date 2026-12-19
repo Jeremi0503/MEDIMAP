@@ -39,3 +39,14 @@ The project proposal PDF was unavailable during planning. Compare it with the ba
 ## Phase 14 pilot decisions
 
 Use operator-managed certificates, a same-origin HTTPS proxy, one API instance and a dedicated PostgreSQL 18/PostGIS 3.7 database. Keep the operator credential outside the running API. Use an interactive first-admin bootstrap, followed by individually provisioned staff accounts and branch assignments. Keep operational logging local and allowlisted. The default post-session retention grace is seven days, pending approval. External hosting, certificate and secret custody, admin recovery/MFA policy, long-term records retention, recovery objectives, on-call delivery, tile rights, privacy/terms approval and launch authorization remain with the pilot owner. See the [release gate](PILOT_CHECKLIST.md).
+
+## Customer upgrade, 2026-12-20
+
+Keep the existing React and Leaflet application. Use separate OSRM datasets for travel modes and an optional duration table request to avoid sending locations by default. Compare within one page and offer a greedy multi-stop preview only when current positives cover the whole list. No optimization or traffic guarantee is implied. Keep personal lists explicitly opt-in with separate credentials, revocable sessions and self-service deletion. Require a verified-recipient relay for external alerts. Translation review, pilot routing rights, relay operation, account recovery and retention remain open.
+
+
+## Branch stock operations
+
+Preserve existing manual observations and legacy counts. Batch conversion requires a manager-confirmed single opening lot or a zero balance before receiving new lots. Mixed legacy balances require reconciliation. A batch expires at the start of the printed expiry date in Manila. Keep barcodes branch-specific and conversions explicit. Confirm this expiry convention and the exact unit labels with pilot operators.
+
+One transfer covers one product and, where applicable, one source lot. Destination staff post a single final receipt. Discrepancies remain visible for investigation. Stocktaking and purchase orders allow multiple lines. Managers can approve drafts in their own branch, including ones they created. No two-person approval policy was assumed. Notifications are in-app. Forecasts use declared outgoing movements only. The minimum history, fastest active supplier and seven-day replenishment buffer are pilot assumptions documented in [the inventory guide](PHARMACY_INVENTORY.md).

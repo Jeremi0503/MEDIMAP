@@ -22,8 +22,8 @@ def metrics(db: Database, demo: bool, branch: UUID | None) -> dict[str, object]:
                 + predicate
                 + """
     ), stock AS (
-      SELECT i.id,i.reported_at,inventory_status(i.availability::text,i.reported_at,statement_timestamp()) status
-      FROM branch_inventory i JOIN branches b ON b.id=i.branch_id JOIN medicine_catalog m ON m.id=i.product_id
+      SELECT i.id,i.reported_at,inventory_status(i.observed,i.reported_at,statement_timestamp()) status
+      FROM stock_balances i JOIN branches b ON b.id=i.branch_id JOIN medicine_catalog m ON m.id=i.product_id
       WHERE b.active AND m.approval='approved' AND m.is_demo=:demo
     )
     SELECT count(*) records,

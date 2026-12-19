@@ -1,9 +1,10 @@
-import { Imports, Analytics } from '@/features/workspace/productivity'
+import { Preferences } from '@/features/customer/preferences'
+import { Imports } from '@/features/workspace/productivity'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Inventory } from '@/features/workspace/inventory'
-import { Branch, Staff, type Detail } from '@/features/workspace/management'
+import { Branch, Staff } from '@/features/workspace/management'
 import {
   request,
   usePrivate,
@@ -12,6 +13,8 @@ import {
   type Site,
 } from '@/features/workspace/api'
 import './workspace.css'
+import { Operations } from '@/features/workspace/operations'
+import '@/features/workspace/stock.css'
 export function SignIn() {
   const [message, set] = useState(''),
     [busy, wait] = useState(false),
@@ -116,12 +119,12 @@ function Panel({ site, title }: { site: Site; title: string }) {
   if (title === 'Inventory')
     return (
       <>
-        <Inventory root={root} />
-        <Imports root={root} />
+        <Inventory root={root} site={site} />
+        {site.can_adjust && <Imports root={root} />}
       </>
     )
   if (title === 'Branches') return <Branch root={root} site={site} />
-  if (title === 'Staff')
+  if (title === 'Staff Management')
     return site.role === 'manager' ? (
       <Staff root={root} />
     ) : (
@@ -133,6 +136,7 @@ function Panel({ site, title }: { site: Site; title: string }) {
     return (
       <article className="surface">
         <h2>Account settings</h2>
+        <Preferences />
         <p>
           {site.email} · {site.role}
         </p>
@@ -154,47 +158,7 @@ function Panel({ site, title }: { site: Site; title: string }) {
         {error && <p role="alert">{error}</p>}
       </article>
     )
-  return <Overview root={root} />
-}
-function Overview({ root }: { root: string }) {
-  const stats = usePrivate<Record<string, number>>(root + '/overview'),
-    detail = usePrivate<Detail>(root)
-  return (
-    <>
-      {detail.data && (
-        <p>
-          Branch verification · <strong>{detail.data.status}</strong>
-        </p>
-      )}
-      {detail.error && <p>{detail.error.message}</p>}
-      {stats.error ? (
-        <p role="alert">{stats.error.message}</p>
-      ) : stats.data ? (
-        <dl className="ws-metrics">
-          {Object.entries({
-            total: 'Listed products',
-            in_stock: 'In stock',
-            low_stock: 'Low stock',
-            out_of_stock: 'Out of stock',
-            stale: 'Stale records',
-          }).map(([k, name]) => (
-            <div key={k}>
-              <dt>{name}</dt>
-              <dd>{stats.data[k]}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <p>Loading stock counts…</p>
-      )}
-      <Link className="primary-link" to="/pharmacy/inventory">
-        Update branch inventory →
-      </Link>
-      <h2>Recent inventory activity</h2>
-      <Feed root={root} recent />
-      <Analytics path={root + '/analytics'} />
-    </>
-  )
+  return <Operations root={root} site={site} title={title} />
 }
 type Event = {
   id: string

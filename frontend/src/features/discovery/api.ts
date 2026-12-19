@@ -10,7 +10,14 @@ export type Product = {
   is_demo: boolean
 }
 export type Status = 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK' | 'UNCONFIRMED'
+export type Observation = {
+  product_id: string
+  availability: Status
+  last_confirmed_at: string | null
+  expires_at: string | null
+}
 export type Branch = {
+  observations: Observation[]
   branch_id: string
   name: string
   address: string
@@ -33,7 +40,14 @@ export type Page<T> = {
   page_size: number
   has_more: boolean
 }
-export type Place = { name: string; latitude: number; longitude: number }
+export type Place = {
+  name: string
+  latitude: number
+  longitude: number
+  accuracy?: number
+  heading?: number | null
+  timestamp?: number
+}
 export function usePlace() {
   return useOutletContext<{
     place: Place | null
@@ -41,6 +55,7 @@ export function usePlace() {
     tracking: boolean
     message: string
     startTracking: () => void
+    beginGuidance: () => void
     setPlace: (place: Place | null) => void
   }>()
 }
@@ -62,6 +77,7 @@ export function useApi<T>(path: string, enabled = true) {
     queryKey: ['discovery', path],
     enabled,
     refetchInterval: 60000,
+    gcTime: 0,
     retry: false,
     queryFn: async ({ signal }) => {
       const r = await fetch('/api/v1/' + path, { signal })
@@ -87,13 +103,16 @@ export const statuses = {
   UNCONFIRMED: 'unconfirmed',
 } as const
 export function confirmed(time: string | null) {
+  const fil = document.documentElement.lang === 'fil'
   return time
-    ? 'Last confirmed ' +
+    ? (fil ? 'Huling kinumpirma ' : 'Last confirmed ') +
         new Intl.DateTimeFormat('en-PH', {
           dateStyle: 'medium',
           timeStyle: 'short',
           timeZone: 'Asia/Manila',
         }).format(new Date(time)) +
-        ' (Philippine time)'
-    : 'No confirmation time reported'
+        (fil ? ' (oras sa Pilipinas)' : ' (Philippine time)')
+    : fil
+      ? 'Walang oras ng kumpirmasyon'
+      : 'No confirmation time reported'
 }

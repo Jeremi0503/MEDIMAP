@@ -1,11 +1,8 @@
 """Session issuance and branch-scoped workspace projections."""
 
-import base64
 import hashlib
-import hmac
 import secrets
 from datetime import UTC, datetime, timedelta
-from threading import BoundedSemaphore
 from typing import Annotated
 from uuid import UUID
 
@@ -16,13 +13,13 @@ from sqlalchemy import select, text, update
 from app.api.errors import PrivateInputRoute
 from app.api.v1.inventory import Limit, Offset, Scope
 from app.core.access import Actor, Database, settings
+from app.core.passwords import matches_password, password_slots
 from app.db.models import AuthSession, BranchMembership, User
 from app.pharmacies.schemas import Activation
 from app.pharmacies.service import audit
 
 router = APIRouter(route_class=PrivateInputRoute, tags=["Pharmacy workspace"])
 root = "/pharmacy/branches/{branch_id}"
-password_slots = BoundedSemaphore(2)
 
 
 class Credentials(BaseModel):
@@ -43,20 +40,8 @@ def login(body: Credentials, request: Request, response: Response, db: Database)
         raise HTTPException(429, "Sign-in busy. Try again shortly.")
     try:
         raw = user.password_hash if user and user.password_hash else ""
-        parts = raw.split("$")
-        valid = len(parts) == 6 and parts[:4] == ["scrypt", "131072", "8", "1"]
-        salt = base64.b64decode(parts[4]) if valid else bytes(16)
-        digest = hashlib.scrypt(
-            body.password.get_secret_value().encode(),
-            salt=salt,
-            n=2**17,
-            r=8,
-            p=1,
-            maxmem=256 * 1024**2,
-        )
         if not (
-            valid
-            and hmac.compare_digest(digest, base64.b64decode(parts[5]))
+            matches_password(body.password.get_secret_value(), raw)
             and user
             and user.active
             and not (user.is_demo and config.app_env == "production")
@@ -110,7 +95,7 @@ def workspaces(request: Request, db: Database, actor: Actor) -> list[dict[str, o
         dict(r)
         for r in db.execute(
             text(
-                """select b.id,b.name,m.role,u.email from branch_memberships m join users u on u.id=m.user_id join pharmacy_branches b on b.id=m.branch_id join pharmacies p on p.id=b.pharmacy_id where m.user_id=:uid and m.revoked_at is null and b.active and p.active and (not :prod or not p.is_demo) and (not :demo or p.is_demo) order by b.name,b.id"""
+                """select b.id,b.name,m.role,m.can_adjust,u.email from branch_memberships m join users u on u.id=m.user_id join pharmacy_branches b on b.id=m.branch_id join pharmacies p on p.id=b.pharmacy_id where m.user_id=:uid and m.revoked_at is null and b.active and p.active and (not :prod or not p.is_demo) and (not :demo or p.is_demo) order by b.name,b.id"""
             ),
             dict(uid=actor.id, prod=settings(request).app_env == "production", demo=actor.is_demo),
         ).mappings()
@@ -122,7 +107,7 @@ def overview(scope: Scope, db: Database) -> dict[str, object]:
     return dict(
         db.execute(
             text(
-                """select count(*) total,count(*) filter(where effective='available') in_stock,count(*) filter(where effective='low_stock') low_stock,count(*) filter(where effective='out_of_stock') out_of_stock,count(*) filter(where inventory_status('available',reported_at,statement_timestamp())='unconfirmed') stale from (select reported_at,inventory_status(availability::text,reported_at,statement_timestamp()) effective from branch_inventory where branch_id=:id) obs"""
+                """select count(*) total,count(*) filter(where effective='available') in_stock,count(*) filter(where effective='low_stock') low_stock,count(*) filter(where effective='out_of_stock') out_of_stock,count(*) filter(where inventory_status('available',reported_at,statement_timestamp())='unconfirmed') stale from (select reported_at,inventory_status(observed,reported_at,statement_timestamp()) effective from stock_balances where branch_id=:id) obs"""
             ),
             {"id": scope.id},
         )
@@ -182,7 +167,7 @@ def team(scope: Scope, db: Database, actor: Actor) -> list[dict[str, object]]:
         dict(r)
         for r in db.execute(
             text(
-                """select u.id,u.email,u.active,m.role,m.revoked_at, (not u.is_admin and not u.platform_suspended and m.role='staff' and not exists(select 1 from branch_memberships other where other.user_id=u.id and other.branch_id<>:id)) account_editable from branch_memberships m join users u on u.id=m.user_id where m.branch_id=:id order by u.email"""
+                """select u.id,u.email,u.active,m.role,m.can_adjust,m.revoked_at, (not u.is_admin and not u.platform_suspended and m.role='staff' and not exists(select 1 from branch_memberships other where other.user_id=u.id and other.branch_id<>:id)) account_editable from branch_memberships m join users u on u.id=m.user_id where m.branch_id=:id order by u.email"""
             ),
             {"id": scope.id},
         ).mappings()

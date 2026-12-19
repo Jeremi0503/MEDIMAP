@@ -2,6 +2,9 @@ export type NavItem = readonly [path: string, label: string]
 export const publicLinks: NavItem[] = [
   ['/', 'Home'],
   ['/medicines', 'Medicines'],
+  ['/map', 'Map'],
+  ['/saved', 'Saved'],
+  ['/account', 'Account'],
   ['/about', 'About'],
   ['/help', 'Help'],
 ]
@@ -9,14 +12,25 @@ export const workspaceLinks: Record<'pharmacy' | 'admin', NavItem[]> = {
   pharmacy: [
     ['/pharmacy', 'Overview'],
     ['/pharmacy/inventory', 'Inventory'],
+    ['/pharmacy/movements', 'Stock Movements'],
+    ['/pharmacy/scanner', 'Barcode Scanner'],
+    ['/pharmacy/batches', 'Batch Management'],
+    ['/pharmacy/expiration', 'Expiration Monitoring'],
+    ['/pharmacy/orders', 'Purchase Orders'],
+    ['/pharmacy/suppliers', 'Suppliers'],
+    ['/pharmacy/counts', 'Stocktaking'],
+    ['/pharmacy/transfers', 'Branch Transfers'],
+    ['/pharmacy/analytics', 'Analytics'],
+    ['/pharmacy/notifications', 'Notifications'],
     ['/pharmacy/branches', 'Branches'],
-    ['/pharmacy/staff', 'Staff'],
+    ['/pharmacy/staff', 'Staff Management'],
     ['/pharmacy/history', 'Inventory history'],
     ['/pharmacy/reports', 'Reports'],
     ['/pharmacy/settings', 'Settings'],
   ],
   admin: [
     ['/admin', 'Overview'],
+    ['/admin/verifications', 'Pharmacy verification'],
     ['/admin/organizations', 'Pharmacy organizations'],
     ['/admin/branches', 'Branches'],
     ['/admin/catalog', 'Medicine catalog'],
@@ -24,6 +38,5 @@ export const workspaceLinks: Record<'pharmacy' | 'admin', NavItem[]> = {
     ['/admin/users', 'Users'],
     ['/admin/audit', 'Audit logs'],
     ['/admin/settings', 'Settings'],
-    ['/admin/verifications', 'Pharmacy verification'],
   ],
 }

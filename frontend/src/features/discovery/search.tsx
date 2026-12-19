@@ -1,3 +1,4 @@
+import { useCopy } from '../customer/language'
 import { useEffect, useState, useId } from 'react'
 import { Search, MapPin, LocateFixed, ArrowRight } from 'lucide-react'
 import { useNavigate } from 'react-router'
@@ -19,11 +20,13 @@ const cities: Place[] = [
   { name: 'Davao City', latitude: 7.1907, longitude: 125.4553 },
 ]
 export function LocationSelector() {
+  const t = useCopy()
   const { place, setPlace, tracking, startTracking, message } = usePlace()
   return (
     <div>
       <label className="control-label">
-        Location <span>(optional)</span>
+        {t('Location', 'Lokasyon')}{' '}
+        <span>{t('(optional)', '(opsiyonal)')}</span>
         <span className="search-control">
           <MapPin size={18} />
           <select
@@ -32,12 +35,12 @@ export function LocationSelector() {
               setPlace(cities.find((c) => c.name === e.target.value) ?? null)
             }}
           >
-            <option value="">Anywhere</option>
+            <option value="">{t('Anywhere', 'Kahit saan')}</option>
             {cities.map((c) => (
               <option key={c.name}>{c.name}</option>
             ))}
-            {place?.name === 'Current location' && (
-              <option>Current location</option>
+            {place && !cities.some((c) => c.name === place.name) && (
+              <option>{place.name}</option>
             )}
           </select>
         </span>
@@ -48,16 +51,44 @@ export function LocationSelector() {
         onClick={tracking ? () => setPlace(null) : startTracking}
       >
         <LocateFixed size={14} />{' '}
-        {tracking ? 'Stop live location' : 'Use my location'}
+        {tracking
+          ? t('Stop live location', 'Ihinto ang lokasyon')
+          : t('Use my location', 'Gamitin ang lokasyon ko')}
       </button>
       {!tracking && (
-        <small>Follow your position while the medicine finder is open.</small>
+        <small>
+          {t(
+            'Follows you while the finder is open.',
+            'Susundan ang lokasyon habang naghahanap.',
+          )}
+        </small>
       )}
       {message && <small role="status">{message}</small>}
     </div>
   )
 }
-export function SearchBox({ initial }: { initial?: Product | undefined }) {
+function matchText(text: string, term: string) {
+  const i = text.toLowerCase().indexOf(term.toLowerCase())
+  return i < 0 ? (
+    text
+  ) : (
+    <>
+      {text.slice(0, i)}
+      <mark>{text.slice(i, i + term.length)}</mark>
+      {text.slice(i + term.length)}
+    </>
+  )
+}
+export function SearchBox({
+  initial,
+  onAdd,
+}: {
+  initial?: Product | undefined
+  onAdd?: (p: Product) => void
+}) {
+  const t = useCopy()
+  const [strength, setStrength] = useState(''),
+    [form, setForm] = useState('')
   const demo = useDemo(),
     nav = useNavigate(),
     id = useId()
@@ -73,10 +104,21 @@ export function SearchBox({ initial }: { initial?: Product | undefined }) {
   }, [value])
   const ready = expanded && !chosen && term === value.trim() && term.length >= 2
   const suggestions = useApi<Page<Product>>(
-    'medicines/autocomplete?' + query({ q: term, demo, page_size: 7 }),
+    'medicines/autocomplete?' +
+      query({
+        q: term,
+        demo,
+        page_size: 7,
+        strength: strength || undefined,
+        form: form || undefined,
+      }),
     ready,
   )
   const options = ready ? (suggestions.data?.items ?? []) : []
+  const spelling = useApi<{ spelling_suggestions: string[] }>(
+    'public/products/suggestions?' + query({ q: term, demo }),
+    ready && !!suggestions.data && !options.length && term.length >= 3,
+  )
   function pick(p: Product) {
     choose(p)
     setValue(productName(p))
@@ -86,14 +128,23 @@ export function SearchBox({ initial }: { initial?: Product | undefined }) {
   }
   return (
     <form
-      className="finder"
+      className={onAdd ? 'finder adding' : 'finder'}
       onSubmit={(e) => {
         e.preventDefault()
         if (!chosen) {
           setHint(
-            'Choose a medicine with its strength and form from the suggestions.',
+            t(
+              'Choose a medicine with its strength and form from the suggestions.',
+              'Pumili ng gamot na may tamang lakas at anyo mula sa listahan.',
+            ),
           )
           expand(true)
+          return
+        }
+        if (onAdd) {
+          onAdd(chosen)
+          choose(undefined)
+          setValue('')
           return
         }
         nav('/medicines/' + chosen.id + (demo ? '?demo=true' : ''))
@@ -106,7 +157,7 @@ export function SearchBox({ initial }: { initial?: Product | undefined }) {
         }}
       >
         <label className="control-label" htmlFor={id}>
-          Medicine name
+          {t('Medicine name', 'Pangalan ng gamot')}
         </label>
         <div className="search-control">
           <Search size={19} />
@@ -120,12 +171,18 @@ export function SearchBox({ initial }: { initial?: Product | undefined }) {
             aria-activedescendant={
               active >= 0 && options[active] ? id + '-' + active : undefined
             }
-            placeholder="Enter generic or brand name"
+            placeholder={t(
+              'Enter generic or brand name',
+              'Ilagay ang generic o brand',
+            )}
             value={value}
             maxLength={chosen ? undefined : 100}
-            onFocus={() => expand(true)}
+            onFocus={(e) => {
+              expand(true)
+              if (chosen) e.target.select()
+            }}
             onChange={(e) => {
-              setValue(e.target.value)
+              setValue(e.target.value.slice(0, 100))
               choose(undefined)
               expand(true)
               highlight(-1)
@@ -168,11 +225,14 @@ export function SearchBox({ initial }: { initial?: Product | undefined }) {
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(p)}
               >
-                <strong>{p.generic_name}</strong>
+                <strong>{matchText(p.generic_name, term)}</strong>
                 <small>
-                  {[p.brand_name, p.strength, p.dosage_form]
-                    .filter(Boolean)
-                    .join(' · ')}
+                  {matchText(
+                    [p.brand_name, p.strength, p.dosage_form]
+                      .filter(Boolean)
+                      .join(' · '),
+                    term,
+                  )}
                 </small>
               </li>
             ))}
@@ -183,15 +243,68 @@ export function SearchBox({ initial }: { initial?: Product | undefined }) {
                 ? suggestions.error.message
                 : suggestions.isLoading
                   ? 'Searching…'
-                  : 'No matching products.'}
+                  : t('No matching products.', 'Walang tugmang produkto.')}
             </p>
           )}
+          {ready &&
+            !options.length &&
+            spelling.data?.spelling_suggestions.map((name) => (
+              <button
+                type="button"
+                key={name}
+                className="text-action"
+                onClick={() => {
+                  setValue(name)
+                  highlight(-1)
+                  document.getElementById(id)?.focus()
+                }}
+              >
+                {t('Check spelling', 'Tingnan ang baybay')}: {name}
+              </button>
+            ))}
         </div>
+        <details className="advanced">
+          <summary>{t('Strength & form', 'Lakas at anyo')}</summary>
+          <label>
+            {t('Strength', 'Lakas')}
+            <input
+              maxLength={80}
+              value={strength}
+              onChange={(e) => {
+                if (chosen) setValue(chosen.generic_name)
+                setStrength(e.target.value)
+                choose(undefined)
+              }}
+            />
+          </label>
+          <label>
+            {t('Dosage form', 'Anyo')}
+            <input
+              maxLength={80}
+              value={form}
+              onChange={(e) => {
+                if (chosen) setValue(chosen.generic_name)
+                setForm(e.target.value)
+                choose(undefined)
+              }}
+            />
+          </label>
+          <button
+            className="text-action"
+            type="button"
+            onClick={() => document.getElementById(id)?.focus()}
+          >
+            {t('Show matches', 'Tingnan ang tugma')}
+          </button>
+        </details>
         {hint && <small role="alert">{hint}</small>}
       </div>
-      <LocationSelector />
+      {!onAdd && <LocationSelector />}
       <button className="primary-link" type="submit">
-        Find pharmacies <ArrowRight size={17} />
+        {onAdd
+          ? t('Add medicine', 'Idagdag')
+          : t('Find pharmacies', 'Maghanap ng botika')}{' '}
+        <ArrowRight size={17} />
       </button>
     </form>
   )

@@ -54,4 +54,45 @@ Revision `0010_catalog_visibility` tightens the public inventory view to require
 
 ## Pilot database lifecycle
 
-The limited pilot uses PostgreSQL 18 with PostGIS 3.x (Compose image line 3.7), pg_trgm and schema head 0011_platform_suspension. PostgreSQL initializes the restricted login with database/pilot-init.sh. The migration owner applies reviewed runtime grants from database/pilot-grants.sql after upgrades and restores. Account creation is an interactive operator action. Ended sessions have configurable, operator-scheduled pruning. Operational history is preserved. See [backup, restore and validation](DATABASE_OPERATIONS.md).
+The limited pilot uses PostgreSQL 18 with PostGIS 3.x (Compose image line 3.7), pg_trgm and schema head 0013_stock. PostgreSQL initializes the restricted login with database/pilot-init.sh. The migration owner applies reviewed runtime grants from database/pilot-grants.sql after upgrades and restores. Workforce account creation is an interactive operator action. Ended sessions have configurable, operator-scheduled pruning. Operational history is preserved. See [backup, restore and validation](DATABASE_OPERATIONS.md).
+
+## Optional customer data
+
+Revision `0012_customer` follows `0011_platform_suspension`. It creates three UUID tables without changing operational stock, catalog, audit or workforce records.
+
+```mermaid
+erDiagram
+  customers ||--o{ customer_sessions : authenticates
+  customers ||--o{ customer_saved : owns
+  pharmacy_branches o|--o{ customer_saved : "public branch reference"
+  customer_saved }o..o{ medicine_catalog : "public IDs validated by application"
+```
+
+The customer namespace is unique on normalized email and demo scope. Sessions hold only token and CSRF digests with UTC expiry. The optional subscription is private JSON. Saved items contain an optional public branch UUID and a sorted array of up to ten distinct public product UUIDs. The array is validated in application code and resolved again under current publication rules. Missing entries stay removable. A PostgreSQL 15+ NULLS NOT DISTINCT uniqueness constraint prevents duplicate lists and watches. Only customer-owned preferences and sessions cascade on account deletion. A populated customer table blocks downgrade. Private backups and restore retention need operator approval.
+
+
+## Pharmacy stock revision 0013_stock
+
+The additive revision follows 0012_customer. The operational module uses bound SQL and database views alongside the existing mapped inventory, membership and immutable history entities. Stock units start unset, safety stock starts at zero and existing adjustment rights are retained. No demo facts are added. See the [migration checklist](PHARMACY_INVENTORY.md).
+
+```mermaid
+erDiagram
+  pharmacy_branches ||--o{ suppliers : uses
+  suppliers ||--o{ supply_links : offers
+  branch_inventory ||--o{ supply_links : sources
+  branch_inventory ||--o{ stock_codes : packages
+  branch_inventory ||--o{ stock_batches : receives
+  suppliers o|--o{ stock_batches : supplies
+  branch_inventory ||--o{ stock_movements : records
+  stock_batches o|--o{ stock_movements : identifies
+  users ||--o{ stock_movements : posts
+  pharmacy_branches ||--o{ stock_documents : originates
+  pharmacy_branches o|--o{ stock_documents : receives
+  suppliers o|--o{ stock_documents : fulfills
+  stock_documents ||--o{ stock_events : tracks
+  stock_documents ||--o{ stock_lines : contains
+  branch_inventory ||--o{ stock_lines : identifies
+  stock_batches o|--o{ stock_lines : selects
+```
+
+Composite foreign keys preserve the branch and inventory associations. Private lot_balances and stock_balances views compute expiry and usable quantity at statement time. branch_inventory.quantity is a write-time snapshot for a batched product. Use stock_balances.usable and stock_balances.observed for current reads, then apply inventory_status with the configured freshness window. The public view retains its narrow projection and approval gates. Changes to quantity history and stock_events/stock_movements are append-only. A trigger captures traditional reports, reconfirmations and sheet observations. The stock service records explicit deltas per allocation. The versioned observation, movement and document event share a transaction. An indexed reversal reference allows a single compensating posting per eligible line. Indexes cover FEFO order, alert dates, branch movement feeds, documents, event history and versioned daily history lookups.

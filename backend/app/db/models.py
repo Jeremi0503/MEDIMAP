@@ -134,6 +134,7 @@ class PharmacyBranch(VerificationFields, Entity):
 
 
 class BranchMembership(Entity):
+    can_adjust: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     __tablename__ = "branch_memberships"
     __table_args__ = (UniqueConstraint("user_id", "branch_id"),)
 
@@ -236,6 +237,8 @@ class MedicineAlias(Entity):
 
 
 class BranchInventory(Entity):
+    unit: Mapped[str | None] = mapped_column(String(32))
+    safety_stock: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     __tablename__ = "branch_inventory"
     __table_args__ = (
         Index("ix_inventory_product_branch", "product_id", "branch_id"),

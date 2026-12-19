@@ -12,6 +12,8 @@ import { Home, Directory, Results, Detail, Info } from '@/pages/customer'
 import { PilotNotice } from '@/pages/pilot-notices'
 import { demoSupported } from '@/features/discovery/api'
 import { LocationSession } from '@/features/discovery/location-session'
+import { Account, Saved } from '@/features/customer/account'
+import { Finder, Nearby } from '@/pages/finder'
 const Workspace = lazy(() =>
   import('@/pages/workspace').then((m) => ({ default: m.Workspace })),
 )
@@ -34,7 +36,9 @@ export function App() {
           <Route element={<LocationSession />}>
             <Route index element={<Home />} />
             <Route path="medicines" element={<Directory />} />
-            <Route path="pharmacies" element={<Directory />} />
+            <Route path="pharmacies" element={<Nearby />} />
+            <Route path="map" element={<Nearby />} />
+            <Route path="finder" element={<Finder />} />
             <Route path="medicines/:id" element={<Results />} />
             <Route path="pharmacies/:branchId" element={<Detail />} />
           </Route>
@@ -50,6 +54,8 @@ export function App() {
           )}
           <Route path="about" element={<Info />} />
           <Route path="help" element={<Info help />} />
+          <Route path="saved" element={<Saved />} />
+          <Route path="account" element={<Account />} />
           <Route path="privacy" element={<PilotNotice privacy />} />
           <Route path="terms" element={<PilotNotice />} />
           <Route
