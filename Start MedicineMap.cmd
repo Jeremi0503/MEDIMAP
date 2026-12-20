@@ -8,6 +8,7 @@ set "backendSetup="
 if not exist "backend\.venv\Scripts\python.exe" set "backendSetup=1"
 if not exist "backend\.venv\Lib\site-packages\openpyxl\__init__.py" set "backendSetup=1"
 if not exist "backend\.venv\Lib\site-packages\defusedxml\__init__.py" set "backendSetup=1"
+if not exist "backend\.venv\Lib\site-packages\PIL\__init__.py" set "backendSetup=1"
 if defined backendSetup (
     echo Setting up the Python dependencies for this version...
     if not exist ".venv\tools\bin\uv.exe" (

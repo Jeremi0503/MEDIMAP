@@ -52,11 +52,13 @@ export function useCustomer(enabled = true) {
     queryKey: ['customer', demo],
     queryFn: () => customerApi(demo, { path: 'profile', method: 'GET' }),
     staleTime: 15000,
-    refetchInterval: 60000,
+    refetchOnReconnect: 'always',
+    refetchInterval: 15000,
     retry: false,
     gcTime: 0,
   })
   const write = useMutation({
+    networkMode: 'always',
     gcTime: 0,
     mutationFn: (action: Action) => customerApi(demo, action),
     onSuccess: async (_, action) => {

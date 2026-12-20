@@ -54,11 +54,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_credentials=True,
             allow_headers=["X-CSRF-Token", "Content-Type", "X-Change-Reason"],
         )
+    application.state.server_errors = 0
     application.state.settings = config
     application.add_middleware(RequestLimits)
     application.state.discovery_limit = RateLimit()
     application.state.login_limit = RateLimit(10)
     application.state.correction_limit = RateLimit(6)
+    application.state.application_limit = RateLimit(5)
+    application.state.evidence_limit = RateLimit(20)
+    application.state.platform_limit = RateLimit(90)
 
     @application.middleware("http")
     async def api_cache_control(
@@ -73,7 +77,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     content={"detail": exc.detail},
                     headers={"Cache-Control": "no-store", "Retry-After": "60"},
                 )
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:
+            application.state.server_errors += 1
+            raise
+        if response.status_code >= 500:
+            application.state.server_errors += 1
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
             if response.status_code == 429:

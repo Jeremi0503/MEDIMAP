@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.api.v1 import monitoring, platform, review_tools
 from app.api.v1.admin import router as admin_router
 from app.api.v1.analytics import router as analytics_router
 from app.api.v1.catalog import router as catalog_router
@@ -26,3 +27,6 @@ api_router.include_router(imports_router)
 api_router.include_router(documents.router)
 api_router.include_router(reports.router)
 api_router.include_router(routes.router)
+api_router.include_router(platform.router)
+api_router.include_router(review_tools.router)
+api_router.include_router(monitoring.router)

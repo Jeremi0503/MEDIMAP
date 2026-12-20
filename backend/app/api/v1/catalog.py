@@ -59,6 +59,7 @@ def admin_product(row: P) -> AdminProduct:
         reviewer_id=row.reviewer_id,
         reviewed_at=row.reviewed_at,
         archived_at=row.archived_at,
+        recalled_at=row.recalled_at,
         aliases=[a.alias for a in row.aliases],
     )
 
@@ -150,11 +151,17 @@ def detail_admin(product_id: UUID, request: Request, db: Database, actor: Admin)
     return admin_product(row)
 
 
-def editable(product_id: UUID, request: Request, db: Database, actor: User) -> P:
+def editable(
+    product_id: UUID, request: Request, db: Database, actor: User, revision: int | None
+) -> P:
     row = db.scalar(select(P).where(P.id == product_id).with_for_update())
     if row is None:
         raise HTTPException(404, "Product unavailable")
     scope(request, row.is_demo, actor)
+    if revision is not None and row.revision != revision:
+        raise HTTPException(409, "Catalog record changed. Review the current revision.")
+    if row.recalled_at:
+        raise HTTPException(409, "Product has an active recall")
     if row.archived_at:
         raise HTTPException(409, "Product is archived")
     return row
@@ -175,6 +182,22 @@ def save(db: Database, row: P, actor: User, action: str, reason: str | None = No
             )
         )
         result = admin_product(row)
+        from sqlalchemy import text
+
+        db.execute(
+            text("""INSERT INTO product_history(product_id,revision,actor_id,action,reason,snapshot)
+          VALUES(:id,:rev,:actor,:action,:reason,CAST(:snapshot AS jsonb) || jsonb_build_object('barcodes',
+          coalesce((SELECT jsonb_agg(jsonb_build_object('code',code,'packaging',packaging,'unit',unit,'factor',factor))
+          FROM catalog_barcodes WHERE product_id=:id AND retired_at IS NULL),'[]'::jsonb)))"""),
+            dict(
+                id=row.id,
+                rev=row.revision,
+                actor=actor.id,
+                action=action,
+                reason=reason,
+                snapshot=result.model_dump_json(),
+            ),
+        )
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -198,8 +221,8 @@ def create_product(
 def edit_product(
     product_id: UUID, body: ProductPatch, request: Request, db: Database, actor: Admin
 ) -> AdminProduct:
-    row = editable(product_id, request, db, actor)
-    updates = body.model_dump(exclude_unset=True)
+    row = editable(product_id, request, db, actor, body.expected_revision)
+    updates = body.model_dump(exclude_unset=True, exclude={"expected_revision"})
     if not updates:
         raise HTTPException(422, "Provide a catalog field")
     for key, value in updates.items():
@@ -226,7 +249,7 @@ def edit_product(
 def replace_aliases(
     product_id: UUID, body: Aliases, request: Request, db: Database, actor: Admin
 ) -> AdminProduct:
-    row = editable(product_id, request, db, actor)
+    row = editable(product_id, request, db, actor, body.expected_revision)
     if len({a.casefold() for a in body.aliases}) != len(body.aliases):
         raise HTTPException(409, "Duplicate alias")
     for alias in row.aliases:
@@ -242,9 +265,7 @@ def replace_aliases(
 def approve(
     product_id: UUID, body: Review, request: Request, db: Database, actor: Admin
 ) -> AdminProduct:
-    row = editable(product_id, request, db, actor)
-    if row.revision != body.expected_revision:
-        raise HTTPException(409, "Catalog record changed. Review the current revision.")
+    row = editable(product_id, request, db, actor, body.expected_revision)
     if not row.active_ingredients or not row.classification:
         raise HTTPException(409, "Complete ingredient and classification information before review")
     if (row.manufacturer or row.regulatory_reference) and not body.verified_optional_fields:
@@ -260,6 +281,6 @@ def approve(
 def archive(
     product_id: UUID, body: Archive, request: Request, db: Database, actor: Admin
 ) -> AdminProduct:
-    row = editable(product_id, request, db, actor)
+    row = editable(product_id, request, db, actor, body.expected_revision)
     row.approval, row.listed, row.archived_at = "suspended", False, datetime.now(UTC)
     return save(db, row, actor, "catalog.archived", body.reason)

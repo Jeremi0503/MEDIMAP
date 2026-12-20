@@ -44,4 +44,4 @@ dc exec -T db pg_dump -Fc -U mm_owner -d medicinemap_pilot -f /tmp/pilot-check.d
 dc exec -T db createdb -T template0 -U mm_owner mm_restore_check
 dc exec -T db pg_restore --exit-on-error --single-transaction --no-owner --no-acl -U mm_owner -d mm_restore_check /tmp/pilot-check.dump
 dc exec -T db psql -X -v ON_ERROR_STOP=1 -U mm_owner -d mm_restore_check -f /opt/medicinemap/grants.sql
-dc exec -T db psql -X -At -U mm_owner -d mm_restore_check -c 'SELECT version_num FROM alembic_version' | grep -qx 0013_stock
+dc exec -T db psql -X -At -U mm_owner -d mm_restore_check -c 'SELECT version_num FROM alembic_version' | grep -qx 0014_control

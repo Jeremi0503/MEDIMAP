@@ -38,7 +38,11 @@ def production(request: Request) -> bool:
 
 
 @router.post("/pharmacy/registrations", status_code=201)
-def register(body: Registration, db: Database) -> Receipt:
+def register(body: Registration, db: Database, request: Request) -> Receipt:
+    from app.core.policy import apply_policy
+
+    request.app.state.application_limit.check(request)
+    apply_policy(db, False)
     org = Pharmacy(**body.model_dump(exclude={"branches"}))
     db.add(org)
     db.flush()

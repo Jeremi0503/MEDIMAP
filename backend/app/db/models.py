@@ -172,6 +172,7 @@ class PharmacyVerification(Entity):
 
 
 class MedicineProduct(Entity):
+    recalled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     __tablename__ = "medicine_catalog"
     __table_args__ = (
         CheckConstraint("NOT listed OR approval = 'approved'"),
@@ -299,6 +300,9 @@ class BusinessHours(Entity):
 
 
 class AccuracyReport(Entity):
+    priority: Mapped[str] = mapped_column(String, server_default="normal")
+    assignee_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    revision: Mapped[int] = mapped_column(Integer, server_default=text("1"))
     reconfirmation_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     __tablename__ = "accuracy_reports"
     __table_args__ = (CheckConstraint("num_nonnulls(inventory_id,branch_id)=1"),)

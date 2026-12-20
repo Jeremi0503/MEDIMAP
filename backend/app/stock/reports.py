@@ -92,7 +92,7 @@ def query(report: Report, period: Period) -> str:
         condition = " AND i.observed IN ('low_stock','out_of_stock')" if report == "low" else ""
         return f"""SELECT {PRODUCT},m.classification,i.tracking_enabled,i.usable quantity,i.unit,i.low_stock_threshold,i.nearest,
           i.observed,inventory_status(i.observed,i.reported_at,statement_timestamp()) effective,i.reported_at,
-          (SELECT string_agg(barcode,', ') FROM stock_codes WHERE inventory_id=i.id) barcodes,i.product_id
+          (SELECT string_agg(barcode,', ') FROM branch_codes WHERE inventory_id=i.id) barcodes,i.product_id
           FROM stock_balances i JOIN medicine_catalog m ON m.id=i.product_id WHERE i.branch_id=:b AND strpos(lower(concat_ws(' ',m.generic_name,m.brand_name,m.strength,m.dosage_form,m.classification)),lower(:q))>0 {condition} ORDER BY m.generic_name,i.id"""
     if report in ("fast", "slow", "reorder", "stockouts"):
         sort = {

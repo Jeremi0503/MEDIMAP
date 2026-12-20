@@ -266,7 +266,7 @@ def profile(uid: Customer, db: Database, request: Request, demo: bool = False) -
             )
         )
     config = settings(request)
-    delivery = relay_enabled(config) and not demo
+    delivery = relay_enabled(config) and not demo and db.info["policy"]["alerts_enabled"]
     return Profile(
         email=account.email,
         saved=saved,
@@ -315,7 +315,9 @@ def channels(
     body: Channels, uid: Customer, db: Database, request: Request, demo: bool = False
 ) -> None:
     config = settings(request)
-    if (body.email or body.push) and (demo or not relay_enabled(config)):
+    if (body.email or body.push) and (
+        demo or not relay_enabled(config) or not db.info["policy"]["alerts_enabled"]
+    ):
         raise HTTPException(409, "External delivery unavailable")
     if body.email is not None:
         db.execute(

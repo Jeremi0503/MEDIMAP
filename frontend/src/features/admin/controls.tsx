@@ -97,8 +97,12 @@ export function Action({
 export function Filters({
   fields,
   set,
+  initial,
+  choices = {},
 }: {
   fields: string[]
+  initial?: URLSearchParams
+  choices?: Record<string, string[]>
   set: (q: string) => void
 }) {
   return (
@@ -115,12 +119,26 @@ export function Filters({
     >
       {fields.map((k) => (
         <label key={k}>
-          {k.replaceAll('_', ' ')}
-          <input
-            name={k}
-            maxLength={100}
-            type={['start', 'end'].includes(k) ? 'date' : 'text'}
-          />
+          {k === 'q'
+            ? 'Search'
+            : (k[0]?.toUpperCase() ?? '') + k.slice(1).replaceAll('_', ' ')}
+          {choices[k] ? (
+            <select name={k} defaultValue={initial?.get(k) ?? ''}>
+              <option value="">All</option>
+              {choices[k].map((c) => (
+                <option key={c} value={c}>
+                  {c.replaceAll('_', ' ')}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              defaultValue={initial?.get(k) ?? ''}
+              name={k}
+              maxLength={100}
+              type={['start', 'end'].includes(k) ? 'date' : 'text'}
+            />
+          )}
         </label>
       ))}
       <button>Apply filters</button>

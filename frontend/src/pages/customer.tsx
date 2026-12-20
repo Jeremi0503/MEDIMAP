@@ -1,3 +1,4 @@
+import { usePlatform } from '@/features/platform/policy'
 import { Save, Share } from '@/features/customer/account'
 import { useCopy } from '@/features/customer/language'
 import {
@@ -597,6 +598,7 @@ function ResultList() {
   )
 }
 export function Detail() {
+  const reportsEnabled = usePlatform().data?.reports_enabled !== false
   const t = useCopy(),
     { branchId = '' } = useParams(),
     [params] = useSearchParams(),
@@ -751,10 +753,12 @@ export function Detail() {
           )}
         </section>
       )}
-      <button className="text-action" onClick={() => setReport(!report)}>
-        {t('Report inaccurate information', 'Iulat ang maling impormasyon')}
-      </button>
-      {report && (
+      {reportsEnabled && (
+        <button className="text-action" onClick={() => setReport(!report)}>
+          {t('Report inaccurate information', 'Iulat ang maling impormasyon')}
+        </button>
+      )}
+      {reportsEnabled && report && (
         <form
           className="filters"
           onSubmit={(e) => {

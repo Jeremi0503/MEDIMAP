@@ -1,3 +1,5 @@
+import { ProductTools } from './review-tools'
+import { useSearchParams } from 'react-router'
 import { useState } from 'react'
 import { Action, Listing, Filters } from './controls'
 import { usePrivate } from '@/features/workspace/api'
@@ -18,6 +20,7 @@ type Product = Record<(typeof fields)[number], string | null> & {
   revision: number
   aliases: string[]
   archived_at: string | null
+  recalled_at: string | null
 }
 function Fields({ p }: { p?: Product }) {
   return (
@@ -45,8 +48,11 @@ function payload(f: FormData) {
   )
 }
 export function Catalog({ demo }: { demo: boolean }) {
+  const [initial] = useSearchParams()
   const [id, set] = useState(''),
-    [q, filter] = useState('')
+    [q, filter] = useState(
+      initial.get('approval') === 'approved' ? 'approval=approved' : '',
+    )
   if (id)
     return (
       <>
@@ -69,7 +75,12 @@ export function Catalog({ demo }: { demo: boolean }) {
   return (
     <>
       <button onClick={() => set('new')}>New product</button>
-      <Filters fields={['q', 'approval']} set={filter} />
+      <Filters
+        initial={initial}
+        choices={{ approval: ['draft', 'approved', 'suspended'] }}
+        fields={['q', 'approval', 'classification']}
+        set={filter}
+      />
       <Listing<Product>
         url={'admin/products?demo=' + demo + '&' + q}
         render={(p) => (
@@ -78,8 +89,12 @@ export function Catalog({ demo }: { demo: boolean }) {
               {p.generic_name} · {p.strength} · {p.dosage_form}
             </h2>
             <p>
-              {p.archived_at ? 'Archived' : p.approval} ·{' '}
-              {p.listed ? 'Publicly listed' : 'Unlisted'}
+              {p.recalled_at
+                ? 'Recalled'
+                : p.archived_at
+                  ? 'Archived'
+                  : p.approval}{' '}
+              · {p.listed ? 'Publicly listed' : 'Unlisted'}
             </p>
             <button onClick={() => set(p.id)}>Manage product</button>
           </>
@@ -100,13 +115,23 @@ function Editor({ id }: { id: string }) {
       <p>
         {p.approval} · {p.listed ? 'Listed' : 'Unlisted'}
       </p>
-      {p.archived_at ? (
+      <ProductTools
+        path={url}
+        archived={!!p.archived_at}
+        recalled={!!p.recalled_at}
+        revision={p.revision}
+      />
+      {p.recalled_at ? null : p.archived_at ? (
         <p>Archived</p>
       ) : (
         <>
           <details>
             <summary>Edit catalog fields</summary>
-            <Action path={url} label="Save edits as draft" body={payload}>
+            <Action
+              path={url}
+              label="Save edits as draft"
+              body={(f) => ({ ...payload(f), expected_revision: p.revision })}
+            >
               <Fields p={p} />
             </Action>
           </details>
@@ -117,6 +142,7 @@ function Editor({ id }: { id: string }) {
               method="PUT"
               label="Save aliases as draft"
               body={(f) => ({
+                expected_revision: p.revision,
                 aliases: String(f.get('aliases'))
                   .split('\n')
                   .map((a) => a.trim())
@@ -160,7 +186,10 @@ function Editor({ id }: { id: string }) {
               path={url + '/archive'}
               method="POST"
               label="Archive product"
-              body={(f) => ({ reason: f.get('reason') })}
+              body={(f) => ({
+                reason: f.get('reason'),
+                expected_revision: p.revision,
+              })}
             >
               <label>
                 Archive reason

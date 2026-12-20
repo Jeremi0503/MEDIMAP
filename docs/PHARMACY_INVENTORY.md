@@ -15,7 +15,7 @@ Push-Location backend
 Pop-Location
 ```
 
-Expect `0013_stock`. Restart the API and frontend using the [README](../README.md). For a managed installation use the [deployment runbook](DEPLOYMENT.md), including the owner-only migration and restricted grants, instead of the demo launcher. Plan a maintenance window for indexing history. Compare counts, timestamps and versions before and after. Check a known tracked, manual and stale product. No pre-existing inventory is assigned a lot, new reporting time, unit or movement. Previous observations remain in Inventory history. Rehearse restore before rollout. Populated stock operations block downgrade. Use a forward fix or restore and reconcile every intervening change.
+Expect `0014_control`. Restart the API and frontend using the [README](../README.md). For a managed installation use the [deployment runbook](DEPLOYMENT.md), including the owner-only migration and restricted grants, instead of the demo launcher. Plan a maintenance window for indexing history. Compare counts, timestamps and versions before and after. Check a known tracked, manual and stale product. No pre-existing inventory is assigned a lot, new reporting time, unit or movement. Previous observations remain in Inventory history. Rehearse restore before rollout. Populated stock operations block downgrade. Use a forward fix or restore and reconcile every intervening change.
 
 ## Daily work
 

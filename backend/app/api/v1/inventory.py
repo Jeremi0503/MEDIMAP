@@ -190,7 +190,11 @@ def write_observation(
     if row and db.scalar(text("SELECT batched FROM stock_balances WHERE id=:id"), {"id": row.id}):
         raise HTTPException(409, "Use batch adjustments for this product")
     if row is None:
-        row = Stock(branch_id=scope.id, product_id=product_id, low_stock_threshold=0)
+        row = Stock(
+            branch_id=scope.id,
+            product_id=product_id,
+            low_stock_threshold=db.info["policy"]["threshold"],
+        )
         db.add(row)
     if body.low_stock_threshold is not None:
         row.low_stock_threshold = body.low_stock_threshold
@@ -305,7 +309,7 @@ def stock_list(
         )
     if barcode:
         conditions.append(
-            "m.approval='approved' AND m.archived_at IS NULL AND EXISTS(SELECT FROM stock_codes sc WHERE sc.inventory_id=i.id AND sc.barcode=:code)"
+            "m.approval='approved' AND m.archived_at IS NULL AND EXISTS(SELECT FROM branch_codes sc WHERE sc.inventory_id=i.id AND sc.barcode=:code)"
         )
     if status:
         conditions.append(
@@ -329,7 +333,7 @@ def stock_list(
         (SELECT max(h.created_at) FROM inventory_history h WHERE h.inventory_id=i.id) last_update,
         (SELECT count(*) FROM inventory_history h WHERE h.inventory_id=i.id AND h.created_at>=now()-interval '30 days') frequency
         FROM stock_balances i JOIN medicine_catalog m ON m.id=i.product_id
-        LEFT JOIN LATERAL (SELECT string_agg(barcode,' ') codes,coalesce(json_agg(json_build_object('barcode',barcode,'packaging',packaging,'factor',factor) ORDER BY barcode),'[]') packages FROM stock_codes WHERE inventory_id=i.id) c ON true
+        LEFT JOIN LATERAL (SELECT string_agg(barcode,' ') codes,coalesce(json_agg(json_build_object('barcode',barcode,'packaging',packaging,'factor',factor) ORDER BY barcode),'[]') packages FROM branch_codes WHERE inventory_id=i.id) c ON true
         WHERE {" AND ".join(conditions)} ORDER BY {order} {"DESC" if descending else "ASC"} NULLS LAST,i.product_id LIMIT :lim OFFSET :off"""
     return [
         dict(**r, status=labels[r["observed"]], effective_status=labels[r["effective"]])

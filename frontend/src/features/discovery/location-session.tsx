@@ -1,10 +1,14 @@
+import { usePlatform } from '../platform/policy'
 import { useCallback, useEffect, useState, useRef } from 'react'
 import { Outlet } from 'react-router'
 import type { Place } from './api'
 
 export function LocationSession() {
   const [manual, setManual] = useState<Place | null>(null)
-  const [tracking, setTracking] = useState(false)
+  const enabled = usePlatform().data?.location_enabled !== false
+  const [requested, setTracking] = useState(false),
+    tracking = requested && enabled
+  if (requested && !enabled) setTracking(false)
   const [live, setLive] = useState<Place | null>(null)
   const [anchor, setAnchor] = useState<Place | null>(null)
   const [message, setMessage] = useState('')
@@ -29,6 +33,16 @@ export function LocationSession() {
           : { name: 'Current location', latitude, longitude },
       )
     }
+    const stopHidden = () => {
+      if (document.hidden) {
+        active = false
+        setTracking(false)
+        setAnchor(null)
+        setLive(null)
+        setMessage('Location paused. Restart it to continue.')
+      }
+    }
+    document.addEventListener('visibilitychange', stopHidden)
     const id = navigator.geolocation.watchPosition(
       ({ coords, timestamp }) => {
         if (!active) return
@@ -66,12 +80,17 @@ export function LocationSession() {
     return () => {
       active = false
       window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', stopHidden)
       navigator.geolocation.clearWatch(id)
     }
   }, [tracking])
 
   function startTracking() {
     navigating.current = false
+    if (!enabled) {
+      setMessage('Live location is currently disabled.')
+      return
+    }
     if (!navigator.geolocation?.watchPosition) {
       setMessage('Location unavailable. Choose a city or search anywhere.')
       return
@@ -91,7 +110,7 @@ export function LocationSession() {
     <Outlet
       context={{
         place: tracking ? anchor : manual,
-        live,
+        live: tracking ? live : null,
         tracking,
         message,
         startTracking,

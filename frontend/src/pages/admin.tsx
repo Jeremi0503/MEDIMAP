@@ -1,7 +1,12 @@
 import { Preferences } from '@/features/customer/preferences'
 import { Analytics } from '@/features/workspace/productivity'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Metrics, Trends } from '@/features/admin/insights'
+import { Notices, Policy, Health } from '@/features/admin/settings'
+import { Monitor } from '@/features/admin/monitor'
+import { Investigation } from '@/features/admin/review-tools'
+import '@/features/admin/admin.css'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { usePrivate, stamp, request } from '@/features/workspace/api'
 import { Action, Filters, Listing } from '@/features/admin/controls'
@@ -29,6 +34,9 @@ type Account = {
   assignments: { branch: string; role: string; active: boolean }[]
 }
 type Report = {
+  priority: string
+  revision: number
+  assignee_id: string | null
   id: string
   issue: string
   state: string
@@ -38,21 +46,14 @@ type Report = {
   reconfirmation_requested_at: string | null
   created_at: string
 }
-const metrics = {
-  organizations: 'Registered organizations',
-  verified_branches: 'Verified branches',
-  pending_branches: 'Pending branches',
-  approved_products: 'Approved products',
-  active_inventory: 'Active inventory records',
-  stale_percent: 'Stale inventory',
-  pending_reports: 'Pending accuracy reports',
-}
 function Audit({ recent = false }: { recent?: boolean }) {
-  const [q, set] = useState('')
+  const [initial] = useSearchParams()
+  const [q, set] = useState(recent ? '' : initial.toString())
   return (
     <>
       {!recent && (
         <Filters
+          initial={initial}
           fields={['action', 'actor_id', 'entity', 'start', 'end']}
           set={set}
         />
@@ -77,29 +78,12 @@ function Audit({ recent = false }: { recent?: boolean }) {
   )
 }
 function Overview() {
-  const data = usePrivate<Record<string, number | null>>('admin/overview')
   return (
     <>
-      {data.error ? (
-        <p role="alert">{data.error.message}</p>
-      ) : !data.data ? (
-        <p>Loading statistics…</p>
-      ) : (
-        <dl className="ws-metrics">
-          {Object.entries(metrics).map(([k, label]) => (
-            <div key={k}>
-              <dt>{label}</dt>
-              <dd>
-                {data.data[k] ?? '—'}
-                {k === 'stale_percent' && data.data[k] != null ? '%' : ''}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <Metrics />
+      <Trends />
       <h2>Recent platform activity</h2>
       <Audit recent />
-      <Analytics path="admin/analytics" />
     </>
   )
 }
@@ -136,14 +120,31 @@ function Users() {
   )
 }
 function Reports() {
-  const [q, set] = useState('')
+  const [initial] = useSearchParams()
+  const [q, set] = useState(initial.toString())
   return (
     <>
       <p>
         Review customer reports and request a fresh observation from branch
         staff.
       </p>
-      <Filters fields={['branch_id', 'reason', 'status']} set={set} />
+      <Filters
+        initial={initial}
+        fields={['q', 'branch_id', 'reason', 'status', 'priority']}
+        set={set}
+        choices={{
+          reason: [
+            'availability_incorrect',
+            'incorrect_hours',
+            'incorrect_contact',
+            'incorrect_location',
+            'details_incorrect',
+            'other_accuracy',
+          ],
+          status: ['open', 'reviewed', 'resolved', 'dismissed'],
+          priority: ['normal', 'high', 'urgent'],
+        }}
+      />
       <Listing<Report>
         url={'admin/accuracy-reports?' + q}
         render={(r) => (
@@ -151,7 +152,7 @@ function Reports() {
             <h2>{r.branch}</h2>
             <p>
               {r.product ?? 'Branch details'} · {r.issue.replaceAll('_', ' ')} ·{' '}
-              {r.state}
+              {r.state} · {r.priority} priority
             </p>
             <small>
               {stamp(r.created_at)} · Branch ID {r.branch_id}
@@ -161,9 +162,11 @@ function Reports() {
                 Reconfirmation requested {stamp(r.reconfirmation_requested_at)}
               </p>
             )}
+            <Investigation key={r.revision} report={r} />
             {['open', 'reviewed'].includes(r.state) && (
               <div className="ws-tools">
                 {(r.state === 'open' ? ['reviewed', 'resolved'] : ['resolved'])
+                  .concat('dismissed')
                   .concat(
                     r.product && !r.reconfirmation_requested_at
                       ? ['request_reconfirmation']
@@ -178,7 +181,7 @@ function Reports() {
                           ? 'Request pharmacy reconfirmation'
                           : 'Mark ' + action
                       }
-                      body={() => ({ action })}
+                      body={() => ({ action, expected_revision: r.revision })}
                     />
                   ))}
               </div>
@@ -222,7 +225,7 @@ export function AdminDashboard({ title }: { title: string }) {
   const auth = usePrivate<Profile>('admin/profile'),
     p = auth.data
   return (
-    <section className="ws">
+    <section className="ws control-center">
       <header className="ws-title">
         <h1>{title}</h1>
         {!auth.error && p?.demo && <span>Fictional demonstration data</span>}
@@ -236,23 +239,37 @@ export function AdminDashboard({ title }: { title: string }) {
         <p>Checking administrator access…</p>
       ) : title === 'Overview' ? (
         <Overview />
-      ) : title === 'Medicine catalog' ? (
+      ) : title === 'Analytics' ? (
+        <>
+          <Trends />
+          <Analytics path="admin/analytics" />
+        </>
+      ) : title === 'System Health' ? (
+        <Health />
+      ) : title === 'Announcements' ? (
+        <Notices />
+      ) : title === 'Interactive Map' || title === 'Inventory Monitoring' ? (
+        <Monitor key={title} map={title === 'Interactive Map'} />
+      ) : title === 'Medicine Catalog' ? (
         <Catalog demo={p.demo} />
-      ) : title === 'Users' ? (
+      ) : title === 'User Management' ? (
         <Users />
       ) : title === 'Audit logs' ? (
         <Audit />
-      ) : title === 'Accuracy reports' ? (
+      ) : title === 'Customer Reports' ? (
         <Reports />
-      ) : title === 'Settings' ? (
-        <Settings p={p} />
+      ) : title === 'Platform Settings' ? (
+        <>
+          <Policy />
+          <Settings p={p} />
+        </>
       ) : (
         <Reviews
           key={title}
           kind={
-            title === 'Pharmacy organizations'
+            title === 'Pharmacy Management'
               ? 'organizations'
-              : title === 'Branches'
+              : title === 'Branch Management'
                 ? 'branches'
                 : ''
           }

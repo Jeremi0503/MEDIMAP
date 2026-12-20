@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.policy import apply_policy
 from app.db.models import AuthSession, User
 from app.db.session import get_session
 
@@ -50,6 +51,12 @@ def require_user(request: Request, db: Database) -> User:
             or not compare_digest(session.csrf_digest, sha256(csrf.encode()).hexdigest())
         ):
             raise HTTPException(403, "Invalid write authorization")
+    apply_policy(
+        db,
+        user.is_demo,
+        allow_maintenance=user.is_admin
+        or request.url.path.endswith(("/session", "/workspace/notices")),
+    )
     return user
 
 

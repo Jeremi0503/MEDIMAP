@@ -16,13 +16,23 @@ The launcher starts PostgreSQL, the API and the website, then opens the demo in 
 
 The launcher uses the saved demo database and accounts on this machine. On a fresh Windows setup, it needs Python 3.13, Node.js 24 and PostgreSQL 18 with PostGIS. It installs missing project dependencies, creates a separate local demo database, runs the migrations and loads fictional data. The local demo needs no Docker or `.env` setup. Use the manual setup below if you want to connect to a different database.
 
+## Administrator, mobile and synchronization release
+
+Stop the old launcher before starting this version. Sign in from [Portal sign in](http://127.0.0.1:5173/auth/sign-in) with `admin@demo.invalid`, `manager@demo.invalid` or `staff@demo.invalid`. For the Windows launcher, read the generated password privately with `Get-Content -Raw .\.venv\mm15\admin`. Substitute the role name for the other two accounts. Keep these files private. Remote or manually seeded installations use their own credentials.
+
+The new database head is `0014_control`. The launcher upgrades its local demo automatically. Back up managed installations, run owner migrations and reapply restricted grants before starting the new API. No external key is required for the local demo. Alerts outside the app and pilot road routing have separate configuration.
+
+- [Feature status](docs/FEATURE_STATUS.md), [test evidence](docs/FINAL_TEST_REPORT.md) and [known limitations](docs/KNOWN_ISSUES.md)
+- [Customer and installation guide](docs/USER_GUIDE.md), [pharmacy guide](docs/PHARMACY_GUIDE.md) and [administrator guide](docs/ADMIN_GUIDE.md)
+- [Deployment checklist](docs/DEPLOYMENT_GUIDE.md) and [pilot runbook](docs/DEPLOYMENT.md)
+
 ## Pharmacy stock operations
 
 If the demo was already open when you updated the project, press Enter in its launcher window before starting it again. Sign in through [portal sign in](http://127.0.0.1:5173/auth/sign-in). Choose your branch and open Inventory. The [inventory guide](docs/PHARMACY_INVENTORY.md) covers units, barcodes, deliveries, expiry, counts, permissions, reporting, limits and manual checks.
 
 ## Customer discovery and navigation
 
-Upgrade the configured database to `0013_stock` before starting this version. See the [customer guide and configuration](docs/CUSTOMER_UPGRADE.md) for Windows instructions, account privacy, travel profiles, notification delivery and limits. Use the updated dependency locks for Excel and camera scanning.
+Upgrade the configured database to `0014_control` before starting this version. See the [customer guide and configuration](docs/CUSTOMER_UPGRADE.md) for Windows instructions, account privacy, travel profiles, notification delivery and limits. Use the updated dependency locks for Excel and camera scanning.
 
 For an existing local development seed, open [the fictional demo](http://127.0.0.1:5173/?demo=true), search for **Demo Fictional Product 02** and choose Manila. For two branches try **02** and **07** in the multiple medicine finder. The default catalog intentionally excludes demo data. Selecting a city works without GPS. Use simulated coordinates for demo navigation.
 
@@ -158,9 +168,9 @@ Select a branch, open Inventory, and update a product. For example, a tracked qu
 
 ### Administrator dashboard
 
-Apply migration 0008_report_triage before opening the updated dashboard. On Compose run `docker compose exec backend .venv/bin/alembic upgrade head`. Sign in at `/auth/sign-in` using a provisioned administrator account. In a seeded development database, use `admin@demo.invalid` with the admin password supplied during the original seed. The browser suite now requires both MEDICINEMAP_DEMO_ADMIN_PASSWORD and MEDICINEMAP_DEMO_STAFF_PASSWORD for its disposable database.
+Upgrade through 0014_control before opening the dashboard. On Compose run `docker compose exec backend .venv/bin/alembic upgrade head`. Sign in at `/auth/sign-in` using a provisioned administrator account. In a seeded development database, use `admin@demo.invalid` with the admin password supplied during the original seed. The browser suite now requires MEDICINEMAP_DEMO_ADMIN_PASSWORD, MEDICINEMAP_DEMO_MANAGER_PASSWORD and MEDICINEMAP_DEMO_STAFF_PASSWORD for its disposable database.
 
-Open Pharmacy verification for pending applications or use Branches to review a verified demo branch. Move the branch under review, check the public directory, and approve it again with a reason and optional future revalidation date. The parent organization must have current approval. For an inventory accuracy report, request reconfirmation and check the assigned pharmacy's Reports page. Staff must explicitly confirm or update inventory. Settings displays the active policy values.
+Open Verification Center for pending applications or use Branch Management to review a verified demo branch. Move the branch under review, check the public directory, and approve it again with a reason and optional future revalidation date. The parent organization must have current approval. For an inventory accuracy report, request reconfirmation and check the assigned pharmacy's Reports page. Staff must explicitly confirm or update inventory. Platform Settings controls policy for the current dataset.
 
 ### CSV inventory imports and operational reporting
 
@@ -182,4 +192,4 @@ Both Overview pages now show freshness, effective stock distribution, changes ov
 
 ### Phase 13 upgrade and verification
 
-Rebuild with the updated dependency locks and run `docker compose exec backend .venv/bin/alembic upgrade head` before serving requests. The Phase 13 revision was `0011_platform_suspension`. The current head is `0013_stock`. Operators upgrading an existing deployment should review previously reactivated staff accounts in the audit log. See the [test results and manual walkthrough](docs/TEST_REPORT.md) and [security findings and deployment checks](docs/SECURITY_REVIEW.md).
+Rebuild with the updated dependency locks and run `docker compose exec backend .venv/bin/alembic upgrade head` before serving requests. The Phase 13 revision was `0011_platform_suspension`. The current head is `0014_control`. Operators upgrading an existing deployment should review previously reactivated staff accounts in the audit log. See the [test results and manual walkthrough](docs/TEST_REPORT.md) and [security findings and deployment checks](docs/SECURITY_REVIEW.md).

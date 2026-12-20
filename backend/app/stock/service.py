@@ -21,6 +21,12 @@ from app.api.v1.inventory import (
 from app.core.access import Actor, Database
 from app.db.models import BranchInventory as Stock
 
+
+def lock_barcode(db: Database, code: str) -> None:
+    """Serialize central and branch assignments across the two unique indexes."""
+    db.execute(text("SELECT pg_advisory_xact_lock(15739,hashtext(:code))"), {"code": code})
+
+
 Name = Annotated[
     str,
     StringConstraints(
@@ -285,7 +291,7 @@ def adjust(db: Database, scope: Scope, actor: Actor, item: Adjustment) -> None:
     if item.barcode:
         package = get(
             db,
-            "SELECT factor FROM stock_codes WHERE inventory_id=:id AND barcode=:code",
+            "SELECT factor FROM branch_codes WHERE inventory_id=:id AND barcode=:code",
             id=row.id,
             code=item.barcode,
         )

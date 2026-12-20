@@ -2,17 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>
-      try {
-        const appearance = localStorage.getItem('medicinemap-appearance')
-        if (appearance === 'light' || appearance === 'dark') {
-          document.documentElement.dataset.appearance = appearance
-        }
-      } catch {
-        // Use the system appearance if storage is unavailable.
-      }
-    </script>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#087f73" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="MedicineMap" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <link rel="icon" href="/mark.svg" />
+    <link rel="apple-touch-icon" href="/medicine-192.png" />
+    <script src="/appearance.js"></script>
     <title>MedicineMap</title>
   </head>
   <body>

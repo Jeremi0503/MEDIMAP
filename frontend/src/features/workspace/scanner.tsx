@@ -103,8 +103,16 @@ export function Capture({
         }
       }
     }
+    const pause = () => {
+      if (document.hidden) {
+        setEnabled(false)
+        say('Camera paused. Start camera to resume.')
+      }
+    }
+    document.addEventListener('visibilitychange', pause)
     void start()
     return () => {
+      document.removeEventListener('visibilitychange', pause)
       stopped = true
       controls?.stop()
     }

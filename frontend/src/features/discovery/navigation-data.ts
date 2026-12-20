@@ -33,7 +33,7 @@ export function useDeparture(
   return useQuery({
     queryKey: ['departure', branch.branch_id, branch.is_demo, ids],
     enabled,
-    refetchInterval: 30000,
+    refetchInterval: 15000,
     gcTime: 0,
     retry: false,
     queryFn: async ({ signal }) => {

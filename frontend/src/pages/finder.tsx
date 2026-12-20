@@ -190,7 +190,8 @@ function Explore({
     queryKey: ['explore', ids, all, params],
     gcTime: 0,
     enabled: !nearby || !!place,
-    refetchInterval: 60000,
+    refetchOnReconnect: 'always',
+    refetchInterval: 15000,
     retry: false,
     queryFn: async ({ signal }) => {
       const r = nearby

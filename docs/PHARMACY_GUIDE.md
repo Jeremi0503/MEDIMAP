@@ -13,3 +13,11 @@ The customer sees pharmacy-reported availability. Ask customers to call ahead. M
 ## Stock operations
 
 See [Pharmacy inventory operations](PHARMACY_INVENTORY.md) for step-by-step instructions on the dashboard, opening stock, barcodes, batch safety, deliveries, counts, transfers, adjustment permissions, exports and forecasts. Reports still contains customer accuracy feedback. Analytics covers operational reports. Inventory history retains older observations made before the movement ledger was introduced.
+
+## Working with platform updates
+
+Watch the dashboard notices and current branch selector. The visible inventory view normally checks every 15 seconds. A successful write refreshes related views. Another staff member may save first. On a conflict, close the editor, check the latest record and verify the physical stock before trying again. The platform can revise the freshness interval and the initial low-stock threshold. Existing thresholds stay in place. A profile or threshold change does not count as a new observation.
+
+A central package barcode is usable for the same product and matching base unit. Verify the conversion before committing. On mobile, explicitly choose Start camera and allow camera access only on a trusted secure origin. Switching away stops scanning. Use manual entry or a USB scanner when camera access fails. For batches, counts, exports and imports see the [stock operations guide](PHARMACY_INVENTORY.md).
+
+When services are paused or disconnected, do not assume a pending update was saved. Reconnect, inspect Inventory history and check the current version before repeating an adjustment or import. A recall removes the product from approved listings. Escalate uncertainty to the authorized administrator and follow the pharmacy's separate safety procedure.

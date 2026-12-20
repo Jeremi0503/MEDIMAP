@@ -257,6 +257,9 @@ def availability(
 @router.post("/finder")
 def finder(request: Request, db: Database, filters: FinderFilters) -> Page[Branch]:
     scope(request, filters.demo)
+    from app.core.policy import apply_policy
+
+    apply_policy(db, filters.demo)
     if len(set(filters.product_ids)) != len(filters.product_ids):
         raise HTTPException(422, "Choose distinct products")
     products = eligible(

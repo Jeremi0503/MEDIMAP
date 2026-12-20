@@ -21,6 +21,7 @@ from app.stock.service import (
     ensure,
     finish,
     get,
+    lock_barcode,
     locked,
     move,
     record,
@@ -117,6 +118,16 @@ def configure(body: Settings, scope: Scope, actor: Actor, db: Database) -> Row:
     row.unit = body.unit
     row.safety_stock = body.safety_stock
     if body.barcode:
+        lock_barcode(db, body.barcode)
+        ensure(
+            not rows(
+                db,
+                "SELECT FROM catalog_barcodes WHERE code=:code AND is_demo=:demo AND retired_at IS NULL",
+                code=body.barcode,
+                demo=scope.pharmacy.is_demo,
+            ),
+            "Catalog barcode exists. Set the matching base unit instead.",
+        )
         ensure(body.factor and body.packaging, "Specify packaging and conversion factor")
         result = rows(
             db,

@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router'
+import { License } from './review-tools'
 import { useState } from 'react'
 import { usePrivate, stamp } from '@/features/workspace/api'
 import { Action, Listing } from './controls'
@@ -6,9 +8,11 @@ type Entry = {
   name: string
   kind: string
   status: string
+  revalidate_at: string | null
   organization_id: string
 }
 type Details = Entry & {
+  active: boolean
   address: string
   latitude: number
   longitude: number
@@ -24,39 +28,73 @@ type Details = Entry & {
 type History = {
   id: string
   decision: string
+  license_reference: string | null
+  revalidate_at: string | null
   reason: string
   created_at: string
   reviewer_id: string
 }
 export function Reviews({ kind }: { kind: string }) {
-  const [status, set] = useState(kind ? '' : 'pending'),
-    [entry, select] = useState<Entry | null>(null)
+  const [params] = useSearchParams()
+  const branch = params.get('branch'),
+    org = params.get('org')
+  const [status, set] = useState(
+      params.get('status') ?? (kind ? '' : 'pending'),
+    ),
+    [entry, select] = useState<Pick<
+      Entry,
+      'kind' | 'id' | 'organization_id'
+    > | null>(
+      branch && org && kind === 'branches'
+        ? { kind, id: branch, organization_id: org }
+        : null,
+    ),
+    [q, search] = useState('')
   return (
     <>
-      <label>
-        Verification status
-        <select
-          value={status}
-          onChange={(e) => {
-            set(e.target.value)
+      <div className="ws-tools">
+        <label>
+          Verification status
+          <select
+            value={status}
+            onChange={(e) => {
+              set(e.target.value)
+              select(null)
+            }}
+          >
+            {[
+              '',
+              'pending',
+              'under_review',
+              'verified',
+              'suspended',
+              'rejected',
+              'expired',
+              'due',
+            ].map((s) => (
+              <option value={s} key={s}>
+                {s === 'due'
+                  ? 'Due within 30 days'
+                  : s.replaceAll('_', ' ') || 'All states'}
+              </option>
+            ))}
+          </select>
+        </label>
+        <form
+          className="ws-tools"
+          onSubmit={(e) => {
+            e.preventDefault()
+            search(String(new FormData(e.currentTarget).get('name')).trim())
             select(null)
           }}
         >
-          {[
-            '',
-            'pending',
-            'under_review',
-            'verified',
-            'suspended',
-            'rejected',
-            'expired',
-          ].map((s) => (
-            <option value={s} key={s}>
-              {s || 'All states'}
-            </option>
-          ))}
-        </select>
-      </label>
+          <label>
+            Registration name
+            <input name="name" type="search" maxLength={100} />
+          </label>
+          <button>Search</button>
+        </form>
+      </div>
       {entry ? (
         <>
           <button onClick={() => select(null)}>Back to applications</button>
@@ -67,7 +105,9 @@ export function Reviews({ kind }: { kind: string }) {
           url={
             'admin/registrations?status=' +
             status +
-            (kind ? '&kind=' + kind : '')
+            (kind ? '&kind=' + kind : '') +
+            '&q=' +
+            encodeURIComponent(q)
           }
           render={(r) => (
             <>
@@ -75,6 +115,7 @@ export function Reviews({ kind }: { kind: string }) {
               <p>
                 {r.kind === 'branches' ? 'Branch' : 'Organization'} · {r.status}
               </p>
+              {r.revalidate_at && <p>Revalidate by {stamp(r.revalidate_at)}</p>}
               <button onClick={() => select(r)}>Review application</button>
             </>
           )}
@@ -83,7 +124,11 @@ export function Reviews({ kind }: { kind: string }) {
     </>
   )
 }
-function Review({ entry }: { entry: Entry }) {
+function Review({
+  entry,
+}: {
+  entry: Pick<Entry, 'kind' | 'id' | 'organization_id'>
+}) {
   const branch = entry.kind === 'branches',
     data = usePrivate<Details>(
       (branch ? 'pharmacy/branches/' : 'admin/organizations/') + entry.id,
@@ -119,6 +164,13 @@ function Review({ entry }: { entry: Entry }) {
       </p>
       {r.reason && <p>Last decision · {r.reason}</p>}
       {r.revalidate_at && <p>Revalidate by {stamp(r.revalidate_at)}</p>}
+      <License
+        key={r.revision}
+        revision={r.revision}
+        path={'admin/' + entry.kind + '/' + entry.id}
+        active={r.active}
+        reference={r.license_reference}
+      />
       <ReviewForm key={r.revision} allowed={allowed} r={r} entry={entry} />
       <h2>Verification history</h2>
       <Listing<History>
@@ -132,6 +184,11 @@ function Review({ entry }: { entry: Entry }) {
           <>
             <strong>{h.decision}</strong>
             <p>{h.reason}</p>
+            <p>
+              Reference at review · {h.license_reference || 'Unavailable'}
+              {h.revalidate_at &&
+                ' · Revalidation due ' + stamp(h.revalidate_at)}
+            </p>
             <small>
               {stamp(h.created_at)} · Reviewer {h.reviewer_id}
             </small>
@@ -148,7 +205,7 @@ function ReviewForm({
 }: {
   allowed: string[]
   r: Details
-  entry: Entry
+  entry: Pick<Entry, 'kind' | 'id' | 'organization_id'>
 }) {
   const [decision, set] = useState(allowed[0] ?? 'under_review')
   return (

@@ -1,4 +1,9 @@
 import {
+  Connectivity,
+  Install,
+  ConnectionLabel,
+} from '@/features/platform/connectivity'
+import {
   ArrowRightLeft,
   ScanBarcode,
   Layers,
@@ -58,10 +63,17 @@ const icons: Record<string, typeof Home> = {
   Settings,
   Users,
   'Inventory history': History,
-  'Pharmacy verification': ClipboardCheck,
-  'Pharmacy organizations': Building2,
-  'Medicine catalog': BookOpen,
-  'Accuracy reports': ShieldCheck,
+  'Verification Center': ClipboardCheck,
+  'Pharmacy Management': Building2,
+  'Medicine Catalog': BookOpen,
+  'Customer Reports': ShieldCheck,
+  'User Management': Users,
+  'Interactive Map': MapPinPlus,
+  'Branch Management': Store,
+  'Inventory Monitoring': Package,
+  'Platform Settings': Settings,
+  Announcements: BellRing,
+  'System Health': ShieldCheck,
   'Audit logs': ScrollText,
 }
 const translated: Record<string, string> = {
@@ -202,6 +214,10 @@ export function PublicFooter() {
   return (
     <footer className="frame footer">
       <Logo />
+      <div className="install-tools">
+        <ConnectionLabel />
+        <Install />
+      </div>
       <nav aria-label="Footer">
         <Link to="/about">About</Link>
         <Link to="/help">Help</Link>
@@ -229,7 +245,9 @@ export function RouteFrame() {
       <a className="skip" href="#main-content">
         Skip to content
       </a>
-      <Outlet />
+      <Connectivity>
+        <Outlet />
+      </Connectivity>
     </>
   )
 }
@@ -252,6 +270,7 @@ export function DashboardSidebar({ area }: { area: 'pharmacy' | 'admin' }) {
       <nav aria-label="Workspace" className="stack-links">
         <Links items={workspaceLinks[area]} />
       </nav>
+      <ConnectionLabel />
       <Link className="back-link" to="/">
         <ArrowLeft size={16} /> Public website
       </Link>

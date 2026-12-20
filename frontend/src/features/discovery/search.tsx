@@ -1,3 +1,4 @@
+import { usePlatform } from '../platform/policy'
 import { useCopy } from '../customer/language'
 import { useEffect, useState, useId } from 'react'
 import { Search, MapPin, LocateFixed, ArrowRight } from 'lucide-react'
@@ -13,13 +14,15 @@ import {
   type Place,
 } from './api'
 
-const cities: Place[] = [
+const fallback: Place[] = [
   { name: 'Manila', latitude: 14.5995, longitude: 120.9842 },
   { name: 'Quezon City', latitude: 14.676, longitude: 121.0437 },
   { name: 'Cebu City', latitude: 10.3157, longitude: 123.8854 },
   { name: 'Davao City', latitude: 7.1907, longitude: 125.4553 },
 ]
 export function LocationSelector() {
+  const policy = usePlatform().data,
+    cities = policy?.locations ?? fallback
   const t = useCopy()
   const { place, setPlace, tracking, startTracking, message } = usePlace()
   return (
@@ -45,17 +48,19 @@ export function LocationSelector() {
           </select>
         </span>
       </label>
-      <button
-        type="button"
-        className="text-action"
-        onClick={tracking ? () => setPlace(null) : startTracking}
-      >
-        <LocateFixed size={14} />{' '}
-        {tracking
-          ? t('Stop live location', 'Ihinto ang lokasyon')
-          : t('Use my location', 'Gamitin ang lokasyon ko')}
-      </button>
-      {!tracking && (
+      {policy?.location_enabled !== false && (
+        <button
+          type="button"
+          className="text-action"
+          onClick={tracking ? () => setPlace(null) : startTracking}
+        >
+          <LocateFixed size={14} />{' '}
+          {tracking
+            ? t('Stop live location', 'Ihinto ang lokasyon')
+            : t('Use my location', 'Gamitin ang lokasyon ko')}
+        </button>
+      )}
+      {policy?.location_enabled !== false && !tracking && (
         <small>
           {t(
             'Follows you while the finder is open.',

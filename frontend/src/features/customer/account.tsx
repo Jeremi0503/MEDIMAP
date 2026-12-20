@@ -265,7 +265,7 @@ export function Account() {
           data: { push: null },
         })
         const worker = await navigator.serviceWorker?.getRegistration()
-        await (await worker?.pushManager.getSubscription())?.unsubscribe()
+        await (await worker?.pushManager?.getSubscription())?.unsubscribe()
         return
       }
       const permission = await Notification.requestPermission()
@@ -314,12 +314,18 @@ export function Account() {
                   'Ang mga pinili mong i-save lang ang itinatago sa account.',
                 )}
               </p>
-              {profile.delivery_available ? (
+              {(profile.delivery_available ||
+                profile.email_alerts ||
+                profile.push_enabled) && (
                 <>
                   <label>
                     <input
                       type="checkbox"
                       checked={profile.email_alerts}
+                      disabled={
+                        write.isPending ||
+                        (!profile.delivery_available && !profile.email_alerts)
+                      }
                       onChange={(e) =>
                         write.mutate({
                           path: 'channels',
@@ -330,20 +336,27 @@ export function Account() {
                     />{' '}
                     Email updates to my verified address
                   </label>
-                  {profile.push_key &&
-                    'PushManager' in window &&
-                    'Notification' in window && (
-                      <button className="mini-action" onClick={togglePush}>
-                        {profile.push_enabled
-                          ? 'Disable push alerts'
-                          : 'Enable push alerts'}
-                      </button>
-                    )}
+                  {(profile.push_enabled ||
+                    (profile.push_key &&
+                      'serviceWorker' in navigator &&
+                      'PushManager' in window &&
+                      'Notification' in window)) && (
+                    <button
+                      className="mini-action"
+                      disabled={write.isPending}
+                      onClick={togglePush}
+                    >
+                      {profile.push_enabled
+                        ? 'Disable push alerts'
+                        : 'Enable push alerts'}
+                    </button>
+                  )}
                 </>
-              ) : (
+              )}
+              {!profile.delivery_available && (
                 <small>
                   In-app alerts are available. Email and push delivery are
-                  unconfigured.
+                  currently unavailable.
                 </small>
               )}
               <button

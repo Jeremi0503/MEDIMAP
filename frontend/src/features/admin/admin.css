@@ -1,0 +1,195 @@
+.control-center header,
+.desk-shortcuts,
+.desk-shortcuts a,
+.desk-line,
+.reliability {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.control-center .surface h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  letter-spacing: -0.025em;
+}
+.control-center .surface {
+  padding: clamp(16px, 2vw, 26px);
+  margin-block: 16px;
+}
+.control-center p {
+  margin: 8px 0;
+  line-height: 1.6;
+}
+.control-center summary {
+  color: var(--link);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 12px 0;
+}
+.control-center .ws-form {
+  margin: 12px 0;
+}
+.control-center button:hover {
+  border-color: var(--primary);
+}
+.control-center .ws-form > button,
+.control-center .ws-tools > button:last-child:not(:disabled) {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+.control-center input[type='checkbox'] {
+  accent-color: var(--primary);
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+.control-center .desk-line {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.desk-shortcuts {
+  justify-content: start;
+  gap: 20px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.desk-metrics {
+  margin: 18px 0 10px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.control-center .desk-metrics > a,
+.control-center .desk-bars > a {
+  color: var(--foreground);
+  background: var(--card);
+  text-decoration: none;
+}
+.control-center .desk-metrics > a {
+  position: relative;
+  padding: clamp(14px, 1.5vw, 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.control-center .desk-metrics > a:hover,
+.control-center .desk-bars > a:hover {
+  background: var(--accent);
+}
+.control-center .desk-metrics > a:focus-visible,
+.control-center .desk-bars > a:focus-visible {
+  outline-offset: -3px;
+}
+.desk-metrics svg {
+  position: absolute;
+  right: 14px;
+  bottom: 21px;
+  color: var(--link);
+}
+.desk-metrics span {
+  font-size: 0.87rem;
+  color: var(--muted-foreground);
+  font-weight: 550;
+}
+.desk-metrics strong {
+  font-size: clamp(1.38rem, 2.1vw, 2rem);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.control-center .trends {
+  margin-top: 24px;
+}
+.control-center .trends select {
+  width: auto;
+  max-width: 100%;
+}
+.desk-bars {
+  display: flex;
+  overflow-x: auto;
+  gap: 4px;
+  margin: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.desk-bars a {
+  padding: 6px 4px;
+  flex: 1 0 52px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  border-radius: 6px;
+}
+.desk-bars span {
+  width: 65%;
+  max-width: 50px;
+  background: var(--primary);
+  border-radius: 5px 5px 0 0;
+}
+.coverage-map {
+  height: clamp(310px, 56vh, 590px);
+  z-index: 0;
+  border-radius: 14px;
+  margin-block: 16px;
+}
+.coverage-map .desk-pin {
+  background: #a65b00;
+  border-radius: 50%;
+  box-shadow: 0 1px 8px #0006;
+  border: 3px solid white;
+}
+.coverage-map .desk-pin.public {
+  background: #087f73;
+}
+.coverage-map .desk-pin.suspended {
+  background: #c23934;
+}
+.control-center .coverage-map a {
+  color: #163d36;
+  text-decoration: none;
+}
+.reliability {
+  font-size: 0.9rem;
+  padding-block: 14px;
+  margin-bottom: 10px;
+  border-block: 1px solid var(--border);
+}
+.review-image {
+  display: block;
+  max-height: 65vh;
+  margin-block: 12px;
+  object-fit: contain;
+}
+@media (max-width: 1080px) {
+  .desk-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .desk-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .desk-metrics svg {
+    display: none;
+  }
+  .control-center .ws-tools > label {
+    flex: 1 1 150px;
+  }
+  .control-center .ws-tools > form {
+    margin: 0;
+    width: 100%;
+  }
+  .desk-shortcuts {
+    gap: 12px;
+  }
+}

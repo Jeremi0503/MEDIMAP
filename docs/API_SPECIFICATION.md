@@ -227,3 +227,33 @@ All paths below are relative to `/api/v1/pharmacy/branches/{branch_id}`. Require
 | GET /stock/reports/{report} | inventory, movements, batches, reorder, fast, slow, low, stockouts, period, freshness, losses, discrepancies, deliveries, orders, counts or transfers. format=json/csv/xlsx. JSON limit 1 to 100 and offset up to 100000. Date ranges accept start/end in YYYY-MM-DD and period=day/week/month. Optional q for movements or inventory, product for batches or movements, bucket=all/active/expired/7/30/60/90 for expiry and doc for a specific document. |
 
 All document and action IDs are client-generated UUIDs. Do not replay a write with a new ID after a network failure. Refresh the record and verify its history first. Invalid data is rejected, inaccessible objects return 403 or 404, and stale versions, duplicate requests or invalid transitions return a conflict. See the [operating guide](PHARMACY_INVENTORY.md) for limits, effective dates and formulas.
+
+## Administrator controls and foreground refresh (0014_control)
+
+Paths below are relative to `/api/v1`. All admin routes require an active administrator session. All workforce mutations require the trusted Origin and session-bound X-CSRF-Token. The server selects the operator dataset. Use the existing catalog demo flag for the demo catalog. Paginated administration lists return items, page, page_size and has_more. The maximum page size is 50. Conflicts require refetch and review.
+
+| Method and path | Contract |
+| --- | --- |
+| GET /platform?demo=false | Active public notices, enabled area names and coordinates, maintenance, location_enabled and reports_enabled. Demo is unavailable in production. |
+| GET /workspace/notices | Signed-in dashboard notices by role, maintenance and default threshold. |
+| GET /admin/overview | Organization, branch, review, expiry reminder, approved product, active stock, stale percentage, workforce, customer and open report counts. Null stale percentage means no denominator. |
+| GET /admin/trends | Optional start and end dates, inclusive Manila dates, 1–93 days through today. Default is 14 days. Returns daily workspace audit actions, inventory changes and reviews. |
+| GET /admin/registrations | Filter by kind, name q and status, including due for current approvals expiring in 30 days. |
+| PATCH /admin/{kind}/{id}/license | kind is organizations or branches. Send license_reference, expected_revision and reason. Material changes invalidate approval. The existing activation and verification actions remain independent. |
+| GET or POST /admin/{kind}/{id}/evidence | List file metadata and assessments or post raw PNG or JPEG with a label query parameter. Maximum 1 MiB, single frame, six megapixels. No public download. |
+| GET /admin/evidence/{id} | Authorized, audited image/jpeg response with no-store and same-origin resource policy. |
+| POST /admin/evidence/{id}/reviews | outcome accepted or insufficient and note of 1–200 characters. No automatic approval. |
+| GET or POST /admin/products/{id}/barcodes | List active catalog codes or assign code, packaging, unit, positive integer factor, expected_revision and reason. PATCH the same path plus /{code_id} with revision and reason to retire. |
+| PATCH /admin/products/{id}/recall | active, expected_revision and reason. A hold suspends and unlists the product. Release requires fresh approval. |
+| GET /admin/products/{id}/history | Paged revision snapshots including the active barcode set. Edit, alias and archive requests also accept expected_revision. The dashboard supplies it. |
+| GET /admin/coverage | mode all, verified, pending, suspended, expired, active, stale or unresolved. Optional q, supported location UUID and radius of 1–250 km. Paged branch indicators and management links. |
+| GET /admin/demand | Up to 500 fixed half-degree branch cells, each containing center coordinates and a count band. Suppress fewer than ten distinct customers with undismissed, undelivered single-product branch watches. No medicine, GPS, location trace or customer identifiers. |
+| GET /admin/investigators | Active administrators in the same partition. |
+| GET /admin/accuracy-reports | Additional branch name q and priority normal, high or urgent alongside branch_id, reason and status. |
+| PATCH /admin/accuracy-reports/{id} | investigate requires priority, assignee_id or null, note up to 600 characters, expected_revision. Also supports reviewed, resolved, dismissed and request_reconfirmation. GET the /history suffix for the paged timeline. |
+| GET or PATCH /admin/policy | Read policy, revision and locations. Update with expected_revision, reason, freshness_hours 1–8760, threshold 0–1000000 and booleans maintenance, alerts_enabled, reports_enabled and location_enabled. |
+| POST /admin/locations | Supply name, latitude, longitude and active. Include existing id to change its activation state. |
+| GET or POST /admin/notices | List notices or send title, message, audience public/pharmacy/admin/all, kind announcement/maintenance, starts_at and ends_at with explicit offsets. PATCH /admin/notices/{id} to withdraw. |
+| GET /admin/system | Database readiness, last alert job, failures, delivery configuration, waiting and delivered watch counts and process-local HTTP server errors. No credentials, raw logs or traces. |
+
+Public discovery, active stock views, watch profiles and key dashboard indicators use authenticated or public HTTP reads as appropriate. Background refetch normally occurs every 15 seconds for active views. Availability expires at the supplied expires_at boundary even between reads. No event payload exposes staff or quantities. Maintenance returns 503 on paused paths. Administrators, status notices, health checks and sign-out remain accessible. Platform reads have a separate process-local limit of 90 per minute per client bucket. Evidence uploads allow 20 per minute per bucket. Existing discovery, authentication, correction, registration and proxy limits remain in place.

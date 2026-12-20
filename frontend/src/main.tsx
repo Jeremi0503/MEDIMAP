@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { App } from './app'
 import './index.css'
 import './modern.css'
+import './features/platform/mobile.css'
 
 const root = document.getElementById('root')
 if (!root) {

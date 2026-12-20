@@ -4,6 +4,7 @@ export async function request<T>(
   method = 'GET',
   body?: unknown,
   reason?: string,
+  signal?: AbortSignal,
 ): Promise<T> {
   const csrf =
     document.cookie
@@ -12,16 +13,23 @@ export async function request<T>(
       ?.split('=')[1] ?? ''
   const res = await fetch('/api/v1/' + path, {
     method,
+    ...(signal ? { signal } : {}),
     cache: 'no-store',
     credentials: 'same-origin',
     headers: {
-      'Content-Type': 'application/json',
+      'Content-Type': body instanceof File ? body.type : 'application/json',
       'X-CSRF-Token': csrf,
       ...(reason ? { 'X-Change-Reason': reason } : {}),
     },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(body === undefined
+      ? {}
+      : { body: body instanceof File ? body : JSON.stringify(body) }),
   })
-  if (!res.ok && path.includes('/stock/') && res.status !== 401) {
+  if (
+    !res.ok &&
+    (path.includes('/stock/') || path.startsWith('admin/')) &&
+    res.status !== 401
+  ) {
     const info = await res.json().catch(() => null)
     if (typeof info?.message === 'string') throw Error(info.message)
   }
@@ -43,16 +51,26 @@ export async function request<T>(
 export function usePrivate<T>(path: string, enabled = true) {
   return useQuery({
     queryKey: ['workspace', path],
-    queryFn: () => request<T>(path),
+    queryFn: ({ signal }) =>
+      request<T>(path, 'GET', undefined, undefined, signal),
     enabled,
     retry: false,
-    refetchInterval: 60000,
+    staleTime: 3000,
+    refetchInterval:
+      /(?:profile|workspaces|notices|overview|summary|activity|reports|analytics|coverage|trends|system|corrections|documents|registrations)/.test(
+        path,
+      )
+        ? 15000
+        : 60000,
+    refetchOnReconnect: 'always',
     gcTime: 0,
   })
 }
 export function useWrite() {
   const cache = useQueryClient()
   return useMutation({
+    gcTime: 0,
+    networkMode: 'always',
     mutationFn: ({
       path,
       method,
@@ -64,7 +82,18 @@ export function useWrite() {
       body?: unknown
       reason?: string
     }) => request(path, method, body, reason),
-    onSettled: () => cache.invalidateQueries({ queryKey: ['workspace'] }),
+    onSettled: () =>
+      cache.invalidateQueries({
+        predicate: (q) =>
+          [
+            'workspace',
+            'discovery',
+            'explore',
+            'departure',
+            'platform',
+            'customer',
+          ].includes(String(q.queryKey[0])),
+      }),
   })
 }
 export type Site = {

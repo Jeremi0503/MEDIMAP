@@ -208,7 +208,7 @@ def inspect(
             if report.low_stock_threshold is not None
             else stock.low_stock_threshold
             if stock
-            else 0
+            else db.info["policy"]["threshold"]
         )
         preview.append(
             dict(

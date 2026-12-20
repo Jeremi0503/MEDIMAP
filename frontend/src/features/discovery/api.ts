@@ -76,7 +76,9 @@ export function useApi<T>(path: string, enabled = true) {
   return useQuery<T>({
     queryKey: ['discovery', path],
     enabled,
-    refetchInterval: 60000,
+    staleTime: 1500,
+    refetchInterval: path.startsWith('medicines?') ? false : 15000,
+    refetchOnReconnect: 'always',
     gcTime: 0,
     retry: false,
     queryFn: async ({ signal }) => {

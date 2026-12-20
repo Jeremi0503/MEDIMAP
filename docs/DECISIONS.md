@@ -50,3 +50,11 @@ Keep the existing React and Leaflet application. Use separate OSRM datasets for 
 Preserve existing manual observations and legacy counts. Batch conversion requires a manager-confirmed single opening lot or a zero balance before receiving new lots. Mixed legacy balances require reconciliation. A batch expires at the start of the printed expiry date in Manila. Keep barcodes branch-specific and conversions explicit. Confirm this expiry convention and the exact unit labels with pilot operators.
 
 One transfer covers one product and, where applicable, one source lot. Destination staff post a single final receipt. Discrepancies remain visible for investigation. Stocktaking and purchase orders allow multiple lines. Managers can approve drafts in their own branch, including ones they created. No two-person approval policy was assumed. Notifications are in-app. Forecasts use declared outgoing movements only. The minimum history, fastest active supplier and seven-day replenishment buffer are pilot assumptions documented in [the inventory guide](PHARMACY_INVENTORY.md).
+
+## Administrator and mobile release
+
+- Use authorized foreground polling and local expiry clocks to avoid a second permissions and delivery system. For this pilot, 15 seconds is a target cadence and can be delayed by connectivity and browser scheduling.
+- Use expiring, audience-scoped notices separately from maintenance enforcement. Store policy overrides per dataset. Keep external services optional and subscriptions inactive.
+- Record private evidence only through an authorized operator, limited to normalized images. Await approved retention and deletion controls before collecting real evidence.
+- Use coarse selected-branch restock watches for area interest. Suppress cells below ten distinct customers and prohibit arbitrary breakdowns and individual search or GPS history. Keep reliability indicators separate and avoid automatic sanctions.
+- Keep offline access limited to a status page and icons. Require explicit location, camera, notification and update actions. External relay delivery and physical installation remain staging checks.

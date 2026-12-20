@@ -485,6 +485,7 @@ function Editor({
   close: () => void
   saved: () => void
 }) {
+  const policy = usePrivate<{ threshold: number }>('workspace/notices')
   const row = 'version' in item ? item : null,
     [tracking, track] = useState(row?.tracking_enabled ?? false),
     write = useWrite()
@@ -576,7 +577,9 @@ function Editor({
             min="0"
             max="2147483647"
             required
-            defaultValue={row?.low_stock_threshold ?? 0}
+            defaultValue={
+              row?.low_stock_threshold ?? policy.data?.threshold ?? 0
+            }
           />
         </label>
         {!row?.batched && <p>Saving records a new stock observation.</p>}

@@ -31,6 +31,7 @@ class ProductInput(Input):
 
 
 class ProductPatch(Input):
+    expected_revision: int | None = Field(default=None, strict=True, gt=0)
     generic_name: Name | None = None
     brand_name: Name | None = None
     strength: Short | None = None
@@ -49,10 +50,12 @@ class Review(Input):
 
 
 class Archive(Input):
+    expected_revision: int | None = Field(default=None, strict=True, gt=0)
     reason: Ingredient
 
 
 class Aliases(Input):
+    expected_revision: int | None = Field(default=None, strict=True, gt=0)
     aliases: list[Alias] = Field(max_length=50)
 
 
@@ -71,6 +74,7 @@ class Product(BaseModel):
 
 
 class AdminProduct(Product):
+    recalled_at: datetime | None
     revision: int
     public_id: UUID
     approval: ReviewState

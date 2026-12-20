@@ -13,7 +13,12 @@ import { PilotNotice } from '@/pages/pilot-notices'
 import { demoSupported } from '@/features/discovery/api'
 import { LocationSession } from '@/features/discovery/location-session'
 import { Account, Saved } from '@/features/customer/account'
-import { Finder, Nearby } from '@/pages/finder'
+const Finder = lazy(() =>
+  import('@/pages/finder').then((m) => ({ default: m.Finder })),
+)
+const Nearby = lazy(() =>
+  import('@/pages/finder').then((m) => ({ default: m.Nearby })),
+)
 const Workspace = lazy(() =>
   import('@/pages/workspace').then((m) => ({ default: m.Workspace })),
 )
@@ -36,9 +41,30 @@ export function App() {
           <Route element={<LocationSession />}>
             <Route index element={<Home />} />
             <Route path="medicines" element={<Directory />} />
-            <Route path="pharmacies" element={<Nearby />} />
-            <Route path="map" element={<Nearby />} />
-            <Route path="finder" element={<Finder />} />
+            <Route
+              path="pharmacies"
+              element={
+                <Suspense fallback={loading}>
+                  <Nearby />
+                </Suspense>
+              }
+            />
+            <Route
+              path="map"
+              element={
+                <Suspense fallback={loading}>
+                  <Nearby />
+                </Suspense>
+              }
+            />
+            <Route
+              path="finder"
+              element={
+                <Suspense fallback={loading}>
+                  <Finder />
+                </Suspense>
+              }
+            />
             <Route path="medicines/:id" element={<Results />} />
             <Route path="pharmacies/:branchId" element={<Detail />} />
           </Route>

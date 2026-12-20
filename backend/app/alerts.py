@@ -48,6 +48,11 @@ def deliver(config: Settings, key: str, email: str | None, subscription: object)
 
 
 def dispatch(db: Session, config: Settings) -> int:
+    from app.core.policy import apply_policy
+
+    p = apply_policy(db, False, allow_maintenance=True)
+    if not p["alerts_enabled"] or p["maintenance"]:
+        return 0
     rows = db.execute(
         text("""SELECT s.id,CASE WHEN c.email_alerts THEN c.email END AS recipient,c.push_subscription
         FROM customer_saved s JOIN customers c ON c.id=s.customer_id
@@ -67,6 +72,10 @@ def dispatch(db: Session, config: Settings) -> int:
         db.execute(
             text("UPDATE customer_saved SET delivered_at=now() WHERE id=:id"), {"id": row.id}
         )
+    db.execute(
+        text("INSERT INTO job_runs(job,processed,failures) VALUES ('alerts',:total,:failed)"),
+        dict(total=len(rows), failed=failures),
+    )
     return failures
 
 

@@ -54,7 +54,7 @@ Revision `0010_catalog_visibility` tightens the public inventory view to require
 
 ## Pilot database lifecycle
 
-The limited pilot uses PostgreSQL 18 with PostGIS 3.x (Compose image line 3.7), pg_trgm and schema head 0013_stock. PostgreSQL initializes the restricted login with database/pilot-init.sh. The migration owner applies reviewed runtime grants from database/pilot-grants.sql after upgrades and restores. Workforce account creation is an interactive operator action. Ended sessions have configurable, operator-scheduled pruning. Operational history is preserved. See [backup, restore and validation](DATABASE_OPERATIONS.md).
+The limited pilot uses PostgreSQL 18 with PostGIS 3.x (Compose image line 3.7), pg_trgm and schema head 0014_control. PostgreSQL initializes the restricted login with database/pilot-init.sh. The migration owner applies reviewed runtime grants from database/pilot-grants.sql after upgrades and restores. Workforce account creation is an interactive operator action. Ended sessions have configurable, operator-scheduled pruning. Operational history is preserved. See [backup, restore and validation](DATABASE_OPERATIONS.md).
 
 ## Optional customer data
 
@@ -96,3 +96,13 @@ erDiagram
 ```
 
 Composite foreign keys preserve the branch and inventory associations. Private lot_balances and stock_balances views compute expiry and usable quantity at statement time. branch_inventory.quantity is a write-time snapshot for a batched product. Use stock_balances.usable and stock_balances.observed for current reads, then apply inventory_status with the configured freshness window. The public view retains its narrow projection and approval gates. Changes to quantity history and stock_events/stock_movements are append-only. A trigger captures traditional reports, reconfirmations and sheet observations. The stock service records explicit deltas per allocation. The versioned observation, movement and document event share a transaction. An indexed reversal reference allows a single compensating posting per eligible line. Indexes cover FEFO order, alert dates, branch movement feeds, documents, event history and versioned daily history lookups.
+
+## Revision 0014_control
+
+- `platform_policies` has one revisioned row per dataset. Null freshness inherits the application setting. `supported_locations` adds active search shortcuts. `notices` references the author and has an audience and bounded display interval.
+- `verification_files` references an organization, an optional matching branch and an uploader. Normalized JPEG bytes remain private. `file_reviews` appends assessments. Evidence cannot change the verification state by itself.
+- `medicine_catalog.recalled_at` requires suspension and an unlisted product while set. `catalog_barcodes` has a unique active code per dataset. The `branch_codes` view combines matching base units with existing local packages. Point assignments in the two registries share a transaction advisory lock per code. `product_history` stores one JSON snapshot per changed revision.
+- `accuracy_reports` gains priority, assignment and revision. `report_history` records actions and snapshots of the assignment, priority and optional note. `job_runs` stores aggregate outcomes. History, assessments and job rows have mutation guards. The runtime role has append-only access to those records.
+- Indexes cover review deadlines, case queues, evidence and review timelines, catalog codes, activity, watch aggregation and worker health. No customer GPS or search history table was introduced.
+
+Apply the [controlled upgrade](DEPLOYMENT_GUIDE.md) and refresh grants. The migration leaves existing observations and history untouched. Product and report snapshots start with new actions. It does not synthesize earlier revisions. Populated control tables block destructive downgrade.

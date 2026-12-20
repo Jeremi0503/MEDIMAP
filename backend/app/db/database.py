@@ -21,7 +21,7 @@ def make_engine(url: URL, freshness_hours: int = 24) -> Engine:
     )
 
 
-PILOT_REVISION = "0013_stock"
+PILOT_REVISION = "0014_control"
 
 
 def postgis_is_ready(engine: Engine | None, *, pilot: bool = False) -> bool:
@@ -40,6 +40,10 @@ def postgis_is_ready(engine: Engine | None, *, pilot: bool = False) -> bool:
                        AND (SELECT version_num FROM alembic_version) = :head
                        AND current_user = 'mm_app'
                        AND has_table_privilege(current_user, 'branch_inventory', 'UPDATE')
+                       AND has_table_privilege(current_user,'platform_policies','UPDATE')
+                       AND has_table_privilege(current_user,'branch_codes','SELECT')
+                       AND has_table_privilege(current_user,'product_history','INSERT')
+                       AND NOT has_table_privilege(current_user,'product_history','UPDATE')
                        AND NOT has_schema_privilege(current_user, 'public', 'CREATE')
                 """),
                         {"head": PILOT_REVISION},

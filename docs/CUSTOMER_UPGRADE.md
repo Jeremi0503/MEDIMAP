@@ -64,7 +64,7 @@ No new API key is required for local OSRM previews. Keep secrets out of all Vite
 
 ## Notifications and data handling
 
-Saved items are private. In-app notifications are refreshed on profile load and at one-minute intervals while the public layout is open. A watch becomes eligible when a new, still-positive observation postdates the request. Dismissal and external delivery are single-use per watch. Remove and recreate the watch to request another alert. There is no search analytics feed. Keep customer data, push subscriptions and backups access-controlled.
+Saved items are private. In-app notifications are refreshed on profile load and about every 15 seconds while the public layout is open. A watch becomes eligible when a new, still-positive observation postdates the request. Dismissal and external delivery are single-use per watch. Remove and recreate the watch to request another alert. There is no search analytics feed. Keep customer data, push subscriptions and backups access-controlled.
 
 Email and Web Push require an operator-managed HTTPS relay. No external delivery happens by default or for demo accounts. The operator must verify email ownership and consent through that relay, enforce a recipient allowlist, protect its private VAPID and mail keys, and prevent arbitrary destinations. The API does not perform email verification or password recovery. Review abuse controls, shared-device subscriptions, account recovery, retention and deletion from backups before public registration.
 
